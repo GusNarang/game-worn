@@ -1,0 +1,20 @@
+/* The coach's sheet: every page's content is printed on paper that lies on top of the jersey. Also the pen-drawn plays. */
+const PEN={/* routes and moves, drawn like a coach would. x = defender, o = you */
+short:'M12 40V30L30 22|x40 14|o12 44',mid:'M12 42V22H38|x46 30|x30 10|o12 46',deep:'M12 42V26L24 4|x34 30|o12 46',
+cut:'M32 46V34L18 22L26 6|x34 22|o32 50',truck:'M32 46V8|x32 24|M24 16l-5-5M40 16l5-5|o32 50',lane:'M32 46C32 36 40 34 40 26V6|x22 24|x32 22|x50 24|o32 50',
+dbl:'M20 46V30L30 26L22 20V4|x32 34|o20 50',clean:'M20 46V22H46|x24 12|o20 50',high:'M20 46C20 30 30 22 32 14|x40 22|M27 8a6 4 0 1 0 12 0a6 4 0 1 0-12 0|o20 50',
+spin:'M46 8C46 20 34 18 36 26S50 30 40 34L26 44|o46 5|x32 28',bull:'M34 6V22M34 32V46|M26 27H42|o34 3|x34 27',edge:'M46 6C56 18 52 36 32 44|x36 24|o46 3',
+gap:'M32 6V44|x20 28|x44 28|o32 3',hit:'M32 6V24M22 20l-6-6M42 20l6-6M32 30v0|x32 32|o32 3',rip:'M18 10L30 26|M34 30a7 4.500 35 1 0 12 8a7 4.500 35 1 0-12-8|M46 24l8-6M50 30l9-1|o16 7',
+sit:'M22 46V24L12 20|M40 8L26 20|o42 5|x22 50',hip:'M18 46V8M28 46V8|o28 50|x18 50',turn:'M18 46V6M40 14C44 20 34 24 32 6|o40 11|x18 50',
+pick:'M10 46C20 26 34 20 50 20|M36 4L44 14|M44 16a6 4 0 1 0 12 0a6 4 0 1 0-12 0|o34 2',knock:'M10 40C22 22 34 20 44 22|M36 8L42 17M46 24l4 10|o34 5',
+leg:'M32 48V20|M20 20V4M44 20V4M20 20H44M32 20v6|M26 38l6-7l6 7',aim:'M32 48C32 36 22 30 32 14|M20 18V2M44 18V2M20 18H44|M52 30H40M52 36H44',calm:'M32 48V32|M14 26C20 26 20 14 26 14S32 26 38 26S44 20 50 20'};
+/* arrowhead only on the first stroke */
+function pen(k,w=64){const d=PEN[k];if(!d)return'';const P=d.split('|'),out=[];P.forEach((s,i)=>{const m=/^([xo])(-?[\d.]+) (-?[\d.]+)$/.exec(s);if(m){const[x,y]=[+m[2],+m[3]];out.push(m[1]==='x'?`<path d="M${x-3.4} ${y-3.4}l6.8 6.8m0-6.8-6.8 6.8"/>`:`<circle cx="${x}" cy="${y}" r="3.700"/>`)}else out.push(`<path d="${s}"${i===0?' marker-end="url(#ah)"':''}/>`)});return`<svg class="pen" viewBox="0 -4 64 60" width="${w}" aria-hidden="true"><g>${out.join('')}</g></svg>`}
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M1 1l7 4-7 4" fill="none" stroke="context-stroke" stroke-width="2"/></marker><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.200"/></filter></defs></svg>');
+/* paper grain, made once */
+(()=>{const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d'),im=g.createImageData(180,180);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()+Math.random()+Math.random())/3;im.data[i]=im.data[i+1]=im.data[i+2]=n>.5?255:40;im.data[i+3]=Math.abs(n-.5)*62}g.putImageData(im,0,0);g.strokeStyle='rgba(60,60,50,.07)';for(let i=0;i<26;i++){const x=Math.random()*180,y=Math.random()*180;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+8,y+Math.random()*10-5,x+14,y+Math.random()*12-6);g.stroke()}document.documentElement.style.setProperty('--grain',`url(${c.toDataURL()})`)})();
+/* move everything under a page's headline (and its main buttons) onto the sheet */
+function sheetify(root=document){root.querySelectorAll('.view .pad:not([data-s])').forEach(p=>{p.dataset.s=1;const k=[...p.children].filter(x=>!x.hidden);let i=0;while(i<k.length&&(k[i].matches('.ph,header')||k[i].matches('.row')))i++;const r=k.slice(i);if(!r.length)return;const s=document.createElement('div');s.className='sheet';r[0].before(s);s.append(...r)})}
+new MutationObserver(()=>{if(document.querySelector('.view .pad:not([data-s])')){sheetify();if(document.querySelector('.bkw'))bracketFocus()}}).observe(document.getElementById('app'),{childList:true,subtree:true});
+/* the header only needs a backing once the page has scrolled under it */
+addEventListener('scroll',e=>{const v=e.target;if(v.classList&&v.classList.contains('view'))v.parentElement.classList.toggle('scrolled',v.scrollTop>30)},true);
