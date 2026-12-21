@@ -13,12 +13,22 @@ const LN=new Float32Array(256).map((_,i)=>(i/255)**2.2);
 /* twill colours that read on a given cloth: [face, border] */
 E.pal=(p,s)=>{const lp=lum(p),ls=lum(s),d=Math.abs(ls-lp),f=d<.05||ls<.02&&lp<.2?'#f1f1ee':s,lf=lum(f);return[f,lp<.03?(lf>.7?'#8f959e':'#f1f1ee'):lf>.6?'#15171b':lp>.3?'#f6f6f3':d>.4?'#15171b':'#f1f1ee']};
 /* light the cloth. o.p = colour, o.p2 = second jersey lying underneath, M = {o: sewn-on colours, s: their shadow}, off = where on the cloth to start */
+/* bilinear sample of one channel; kept outside paint() so the per-pixel loop makes no closures */
+const bil=(d,i,s,tx,ty)=>(d[i]*(1-tx)+d[i+4]*tx)*(1-ty)+(d[i+s]*(1-tx)+d[i+s+4]*tx)*ty;
+const lnmix=(D,m,s,c,a0,a1,a2,a3)=>LN[D[m+c]]*a0+LN[D[m+4+c]]*a1+LN[D[m+s+c]]*a2+LN[D[m+s+4+c]]*a3;
 function paint(cv,W,H,o,M,scale,offy=0){cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),out=im.data,P=col(o.p),Q2=o.p2?col(o.p2):null,hem=lin(o.s||'#ffffff'); const a=L.a,b=L.b,f=L.f,k2=scale||Math.max(W/a.w,H/a.h),ox=(a.w-W/k2)/2,oy=offy,bend=6*(W/1800+.3),nar=W<H*.95,sh=nar?H*.05:W*.045;
- for(let y=0;y<H;y++){const sy=Math.min(a.h-2.01,y/k2+oy),iy=sy|0,ty=sy-iy;for(let x=0;x<W;x++){const sx=Math.max(0,Math.min(a.w-2.01,x/k2+ox)),ix=sx|0,tx=sx-ix,i=(iy*a.w+ix)*4,j=(y*W+x)*4,mixd=d=>(d[i]*(1-tx)+d[i+4]*tx)*(1-ty)+(d[i+a.w*4]*(1-tx)+d[i+a.w*4+4]*tx)*ty;let l=T[mixd(a.d)|0],r=P[0],G=P[1],B=P[2],under=false,eU=0;
-  const fx=Math.min(f.w-1.01,sx/a.w*f.w),fy=Math.min(f.h-1.01,sy/a.h*f.h),q=((fy|0)*f.w+(fx|0))*4,u=fx%1,v=fy%1,F=c=>(f.d[q+c]*(1-u)+f.d[q+4+c]*u)*(1-v)+(f.d[q+f.w*4+c]*(1-u)+f.d[q+f.w*4+4+c]*u)*v;
-  if(Q2){const wob=(F(nar?1:0)-128)/150*bend*1.6,e=nar?H*(o.title?.262:.405)+(x/W-.5)*H*.06+wob-y:x-(W*.585-(y/H-.3)*W*.17+wob);if(e<0){under=true;eU=e;r=Q2[0];G=Q2[1];B=Q2[2];l*=1-.72*Math.exp(e/sh)}else if(e<(nar?H:W)*.0075){const t=T[mixd(b.d)|0]*1.05;l=t;r=hem[0];G=hem[1];B=hem[2]}else if(e<(nar?H:W)*.0095)l*=.6}
-  if(M){const X_=Math.max(0,Math.min(W-1.01,x+(F(0)-128)/150*bend)),Y_=Math.max(0,Math.min(H-1.01,y+(F(1)-128)/150*bend)),m=((Y_|0)*W+(X_|0))*4,cu=X_%1,cv_=Y_%1,w0=(1-cu)*(1-cv_),w1=cu*(1-cv_),w2=(1-cu)*cv_,w3=cu*cv_,D_=M.o,a0=D_[m+3]*w0,a1=D_[m+7]*w1,a2=D_[m+W*4+3]*w2,a3=D_[m+W*4+7]*w3,al=(a0+a1+a2+a3)/255;const sd=M.s[m];if(sd)l*=1-sd/255*.6;if(al>.003){const k_=1/(al*255),q=c=>(LN[D_[m+c]]*a0+LN[D_[m+4+c]]*a1+LN[D_[m+W*4+c]]*a2+LN[D_[m+W*4+4+c]]*a3)*k_,t=T[mixd(b.d)|0]*(under?1-.72*Math.exp(eU/sh):1);l=l*(1-al)+t*al;r=r*(1-al)+q(0)*al;G=G*(1-al)+q(1)*al;B=B*(1-al)+q(2)*al}}
-  const s=l*l*l*.035;out[j]=gam[Math.min(4095,(r*l*1.25+s)*4095|0)];out[j+1]=gam[Math.min(4095,(G*l*1.25+s)*4095|0)];out[j+2]=gam[Math.min(4095,(B*l*1.25+s)*4095|0)];out[j+3]=255}}
+ const ad=a.d,bd=b.d,fd=f.d,aw4=a.w*4,fw4=f.w*4,W4=W*4,P0=P[0],P1=P[1],P2=P[2],e1=(nar?H:W)*.0075,e2=(nar?H:W)*.0095,needF=!!(Q2||M),Mo=M&&M.o,Ms=M&&M.s,yt=o.title?.262:.405;
+ /* everything that depends only on the column, worked out once */
+ const CI=new Int32Array(W),CT=new Float32Array(W),FI=new Int32Array(W),FU=new Float32Array(W);
+ for(let x=0;x<W;x++){const sx=Math.max(0,Math.min(a.w-2.01,x/k2+ox)),ix=sx|0,fx=Math.min(f.w-1.01,sx/a.w*f.w);CI[x]=ix*4;CT[x]=sx-ix;FI[x]=(fx|0)*4;FU[x]=fx%1}
+ for(let y=0;y<H;y++){const sy=Math.min(a.h-2.01,y/k2+oy),iy=sy|0,ty=sy-iy,rowA=iy*aw4,fy=Math.min(f.h-1.01,sy/a.h*f.h),rowF=(fy|0)*fw4,v=fy%1;let j=y*W4;
+  for(let x=0;x<W;x++,j+=4){const tx=CT[x],i=rowA+CI[x];let l=T[bil(ad,i,aw4,tx,ty)|0],r=P0,G=P1,B=P2,under=false,eU=0,F0=0,F1=0;
+  if(needF){const q=rowF+FI[x],u=FU[x];F0=bil(fd,q,fw4,u,v);F1=bil(fd,q+1,fw4,u,v)}
+  if(Q2){const wob=((nar?F1:F0)-128)/150*bend*1.6,e=nar?H*yt+(x/W-.5)*H*.06+wob-y:x-(W*.585-(y/H-.3)*W*.17+wob);if(e<0){under=true;eU=e;r=Q2[0];G=Q2[1];B=Q2[2];l*=1-.72*Math.exp(e/sh)}else if(e<e1){l=T[bil(bd,i,aw4,tx,ty)|0]*1.05;r=hem[0];G=hem[1];B=hem[2]}else if(e<e2)l*=.6}
+  if(M){const X_=Math.max(0,Math.min(W-1.01,x+(F0-128)/150*bend)),Y_=Math.max(0,Math.min(H-1.01,y+(F1-128)/150*bend)),m=((Y_|0)*W+(X_|0))*4,sd=Ms[m];if(sd)l*=1-sd/255*.6;
+   const a3_=Mo[m+3],a7=Mo[m+7],aW3=Mo[m+W4+3],aW7=Mo[m+W4+7];if(a3_|a7|aW3|aW7){const cu=X_%1,cv_=Y_%1,a0=a3_*(1-cu)*(1-cv_),a1=a7*cu*(1-cv_),a2=aW3*(1-cu)*cv_,a3=aW7*cu*cv_,al=(a0+a1+a2+a3)/255;
+   if(al>.003){const k_=1/(al*255),t=T[bil(bd,i,aw4,tx,ty)|0]*(under?1-.72*Math.exp(eU/sh):1);l=l*(1-al)+t*al;r=r*(1-al)+lnmix(Mo,m,W4,0,a0,a1,a2,a3)*k_*al;G=G*(1-al)+lnmix(Mo,m,W4,1,a0,a1,a2,a3)*k_*al;B=B*(1-al)+lnmix(Mo,m,W4,2,a0,a1,a2,a3)*k_*al}}}
+  const s=l*l*l*.035,lk=l*1.25;out[j]=gam[Math.min(4095,(r*lk+s)*4095|0)];out[j+1]=gam[Math.min(4095,(G*lk+s)*4095|0)];out[j+2]=gam[Math.min(4095,(B*lk+s)*4095|0)];out[j+3]=255}}
  g.putImageData(im,0,0)}
 /* a strip of a team's cloth for scoreboards */
 E.swatch=(cv,t,seed=0)=>{if(!E.ok||!cv||!cv.clientWidth)return;const D=Math.min(devicePixelRatio||1,1.5);paint(cv,Math.round(cv.clientWidth*D),Math.round(cv.clientHeight*D),{p:t.p,s:t.s},null,.62*D,120+seed*330)};
