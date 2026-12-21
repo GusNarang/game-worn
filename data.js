@@ -12,7 +12,20 @@ const HS_RAW = [
  ['va','Valley','Vikings','#1a1a1c','#c9b15c',56]];
 const HS_STATE_RAW = [
  ['mcd','Bishop McDevitt','Crusaders','#16348c','#f2c230',93],
- ['sjp','St. Joseph\u2019s Prep','Hawks','#8a1538','#a9adb3',97]];
+ ['sjp','St. Joseph\u2019s Prep','Hawks','#8a1538','#a9adb3',97],
+ ['lsc','La Salle College','Explorers','#0b2a6b','#d4a62a',92],
+ ['awd','Archbishop Wood','Vikings','#0a3d8f','#f2c230',91],
+ ['imh','Imhotep Charter','Panthers','#4a1f7a','#f1c400',90],
+ ['soc','Southern Columbia','Tigers','#e35205','#141414',94],
+ ['cuv','Cumberland Valley','Eagles','#a6192e','#1b2a55',89],
+ ['stc','State College','Little Lions','#0b2346','#ffffff',88],
+ ['gav','Garnet Valley','Jaguars','#7a1f2b','#c9a24a',89],
+ ['ptsa','Pittston Area','Patriots','#002d72','#c8102e',87],
+ ['cpr','Cathedral Prep','Ramblers','#1d3c6e','#ffffff',88],
+ ['bwk','Berwick','Bulldogs','#1d2d6b','#f2c230',86],
+ ['pkl','Parkland','Trojans','#0f5a32','#ffd200',89],
+ ['mhc','Manheim Central','Barons','#a6192e','#141414',87],
+ ['hbg','Harrisburg','Cougars','#4b2683','#d4a62a',91]];
 const COLLEGE_RAW = {
  'SEC':[['ala','Alabama','Crimson Tide','#9e1b32','#ffffff',93],['ark','Arkansas','Razorbacks','#9d2235','#ffffff',76],['aub','Auburn','Tigers','#0c2340','#e87722',82],['fla','Florida','Gators','#0021a5','#fa4616',83],['uga','Georgia','Bulldogs','#ba0c2f','#ffffff',95],['uk','Kentucky','Wildcats','#0033a0','#ffffff',75],['lsu','LSU','Tigers','#461d7c','#fdd023',90],['msst','Mississippi State','Bulldogs','#660000','#ffffff',74],['mizz','Missouri','Tigers','#1a1a1a','#f1b82d',83],['ou','Oklahoma','Sooners','#841617','#fdf9d8',88],['miss','Ole Miss','Rebels','#14213d','#ce1126',90],['scar','South Carolina','Gamecocks','#73000a','#ffffff',80],['tenn','Tennessee','Volunteers','#ff8200','#ffffff',87],['tex','Texas','Longhorns','#bf5700','#ffffff',94],['tamu','Texas A&M','Aggies','#500000','#ffffff',90],['van','Vanderbilt','Commodores','#1c1c1c','#cfae70',83]],
  'Big Ten':[['ill','Illinois','Fighting Illini','#13294b','#e84a27',82],['ind','Indiana','Hoosiers','#990000','#f3ecdf',93],['iowa','Iowa','Hawkeyes','#161616','#ffcd00',84],['umd','Maryland','Terrapins','#e03a3e','#ffd520',74],['mich','Michigan','Wolverines','#00274c','#ffcb05',90],['msu','Michigan State','Spartans','#18453b','#ffffff',76],['minn','Minnesota','Golden Gophers','#7a0019','#ffcc33',79],['neb','Nebraska','Cornhuskers','#e41c38','#fdf2d9',82],['nw','Northwestern','Wildcats','#4e2a84','#ffffff',74],['osu','Ohio State','Buckeyes','#bb0000','#b0b7bc',97],['ore','Oregon','Ducks','#154733','#fee123',94],['psu','Penn State','Nittany Lions','#041e42','#ffffff',90],['pur','Purdue','Boilermakers','#1b1b1b','#cfb991',68],['rut','Rutgers','Scarlet Knights','#cc0033','#ffffff',74],['ucla','UCLA','Bruins','#2d68c4','#f2a900',75],['usc','USC','Trojans','#990000','#ffc72c',89],['wash','Washington','Huskies','#4b2e83','#e8d3a2',85],['wis','Wisconsin','Badgers','#c5050c','#ffffff',77]],
@@ -36,7 +49,7 @@ HS_RAW.forEach(r=>TEAMS[r[0]]=mk(r,'hs','WPIAL'));
 HS_STATE_RAW.forEach(r=>TEAMS[r[0]]=mk(r,'hs','PIAA'));
 for(const c in COLLEGE_RAW)COLLEGE_RAW[c].forEach(r=>TEAMS[r[0]]=mk(r,'col',c));
 for(const c in PRO_RAW)PRO_RAW[c].forEach(r=>TEAMS[r[0]]=mk(r,'pro',c));
-const HS_IDS=HS_RAW.map(r=>r[0]), COL_IDS=Object.values(COLLEGE_RAW).flat().map(r=>r[0]), PRO_IDS=Object.values(PRO_RAW).flat().map(r=>r[0]);
+const HS_IDS=HS_RAW.map(r=>r[0]),PIAA_IDS=HS_STATE_RAW.map(r=>r[0]), COL_IDS=Object.values(COLLEGE_RAW).flat().map(r=>r[0]), PRO_IDS=Object.values(PRO_RAW).flat().map(r=>r[0]);
 
 /* Positions. a = names of the five attributes, w = weights toward overall */
 const POS={

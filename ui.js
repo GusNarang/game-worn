@@ -121,4 +121,4 @@ function stock(){const v=ovr()+(S.comb||0)+S.fame*.03+(S.pos==='K'?-15:S.pos==='
 
 
 /* ---- boot ---- */
-(async()=>{try{await Promise.race([Promise.all([document.fonts.load('800 60px "Big Shoulders Display"'),document.fonts.load('700 60px "Big Shoulders Display"'),document.fonts.load('500 16px "Instrument Sans"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}try{await Engine.init(p=>{const b=$('#tbtn .go');if(b)b.textContent='Loading, '+Math.round(p*100)+'%'})}catch(e){console.error(e)}titleScreen()})();
+(async()=>{try{await Promise.race([Promise.all([document.fonts.load('800 60px "Barlow Condensed"'),document.fonts.load('700 60px "Barlow Condensed"'),document.fonts.load('500 16px "Barlow"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}try{await Engine.init(p=>{const b=$('#tbtn .go');if(b)b.textContent='Loading, '+Math.round(p*100)+'%'})}catch(e){console.error(e)}titleScreen()})();

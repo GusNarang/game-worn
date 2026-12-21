@@ -32,7 +32,7 @@ function newSeason(){const st=S.stage,W=[];
   const cs={};for(const c in COLLEGE_RAW)if(c!=='Independent')cs[c]=rr(COLLEGE_RAW[c].map(r=>r[0]));for(let w=0;w<8;w++){const wk=[],left=['nd'];for(const c in cs)for(const g of cs[c][w%cs[c].length]){if(g[0]&&g[1])wk.push(g);else left.push(g[0]||g[1])}while(left.length>1)wk.push([left.shift(),left.shift()]);W.push(wk)}}
  else{const dv=Object.values(PRO_RAW).map(d=>rr(d.map(r=>r[0]))),seen=new Set(),kk=(a,b)=>a<b?a+b:b+a;for(let w=0;w<6;w++)W.push(dv.flatMap(d=>d[w%3].map(g=>w<3?g:[g[1],g[0]])));for(let w=0;w<11;w++){const p=pairUp(PRO_IDS,(a,b)=>TEAMS[a].conf===TEAMS[b].conf||seen.has(kk(a,b)));p.forEach(([a,b])=>seen.add(kk(a,b)));W.push(p)}const last=W.splice(5,1)[0],sh=shuf(W);sh.push(last);W.length=0;W.push(...sh)}
  const ids=st==='hs'?HS_IDS:st==='col'?COL_IDS:PRO_IDS,rec={};ids.forEach(i=>rec[i]=[0,0,0,0,0,0]);
- S.sea={wk:0,weeks:W,rec,post:null,stats:{},games:[],grades:[],offerWk:[]};S.act=0;S.done=[];S.off=null;if(S.mode!=='coach')lifeSeason();setRole();wx()}
+ S.sea={wk:0,weeks:W,rec,post:null,stats:{},games:[],grades:[],offerWk:[]};if(st==='hs')S.sea.state=drawState();S.act=0;S.done=[];S.off=null;if(S.mode!=='coach')lifeSeason();setRole();wx()}
 const maxAct=()=>(S.gpa<2&&S.stage!=='pro'?2:3)+(S.own.includes('jet')?1:0);
 function setRole(){const need=S.mode!=='coach'&&S.comp&&S.rosT===S.team?S.comp.o:S.stage==='hs'?49:S.stage==='col'?57+(rat(S.team)-55)*.28-(S.year-1)*1.5:75+(rat(S.team)-70)*.18-Math.min(4,S.year-1);const o=S.role;S.role=ovr()+(S.coach-50)*.08>=need?'Starter':'Rotation';return o&&o!==S.role?S.role:null}
 function wx(){S.wx=Math.random()<.13?'rain':S.sea.wk>7&&Math.random()<.2||S.sea.post&&S.stage!=='col'&&Math.random()<.3?'snow':'clear'}
@@ -45,6 +45,9 @@ const poll=()=>COL_IDS.slice().sort((a,b)=>pollS(b)-pollS(a));
 const pollS=i=>{const r=S.sea.rec[i];return r[0]*6-r[1]*7.5+rat(i)*.55+confAvg[TEAMS[i].conf]*.5+((S.sea.champs||[]).includes(i)?6:0)};
 const confIds=id=>(TEAMS[id].stage==='hs'?HS_IDS:TEAMS[id].stage==='col'?COLLEGE_RAW[TEAMS[id].conf].map(r=>r[0]):PRO_RAW[TEAMS[id].conf].map(r=>r[0]));
 /* ---- postseason ---- */
+/* this season's PIAA field from outside the WPIAL: [semifinal opponent, final opponent]. Saves from before it was drawn keep McDevitt and the Prep */
+const SO=k=>(S.sea&&S.sea.state||['mcd','sjp'])[k];
+function drawState(){return shuf(PIAA_IDS.slice()).slice(0,2).sort((a,b)=>rat(a)-rat(b))}
 const POSTN={hs:['WPIAL semifinal','WPIAL championship','PIAA semifinal','PIAA state championship'],col:['Conference championship','Playoff first round','Playoff quarterfinal','Playoff semifinal','National championship'],pro:['Wild card round','Divisional round','Conference championship','Super Bowl']};
 function groupPairs(){const p=S.sea.post,out=[],bye=[];if(p.g.every(g=>g.length===1)&&p.g.length===2)return{out:[[p.g[0][0],p.g[1][0]]],bye};p.g.forEach(g=>{const n=g.length;if(n<2)return;const size=2**Math.ceil(Math.log2(n)),by=size-n;bye.push(...g.slice(0,by));const q=g.slice(by);for(let i=0;i<q.length/2;i++)out.push([q[i],q[q.length-1-i]])});return{out,bye}}
 function startPost(){const st=S.stage,p=S.sea.post={r:0,g:[],log:[]};
@@ -56,7 +59,7 @@ function setPairs(){const p=S.sea.post;if(p.conf&&p.r===0){p.bye=[];return}if(S.
 function advPost(res){const p=S.sea.post,st=S.stage,win=new Map(res.map(([a,b,x,y])=>[a+b,x>y?a:b]));res.forEach(r=>p.log.push([p.r,...r]));const w=res.map(([a,b,x,y])=>x>y?a:b);
  if(st==='col'&&p.r===0){S.sea.champs=w;p.r=1;if(w.includes(S.team))trophy(TEAMS[S.team].conf+' champion');p.g=[];setPairs();return}
  if(p.bowl&&p.r===1&&w.includes(S.team))trophy('Bowl game winner');
- if(st==='hs'&&p.r>=1){if(p.r===1&&w[0]===S.team)trophy('WPIAL champion');if(p.r===3||(p.r===2&&w[0]==='mcd')||false){if(p.r===3){p.champ=w[0];if(w[0]===S.team)trophy('PIAA state champion')}else{const f=simGame('mcd','sjp',1);p.log.push([3,'mcd','sjp',...f]);p.champ=f[0]>f[1]?'mcd':'sjp'}return}p.r++;p.g=[[w[0],p.r===2?'mcd':'sjp']];setPairs();return}
+ if(st==='hs'&&p.r>=1){if(p.r===1&&w[0]===S.team)trophy('WPIAL champion');if(p.r===3||(p.r===2&&w[0]===SO(0))||false){if(p.r===3){p.champ=w[0];if(w[0]===S.team)trophy('PIAA state champion')}else{const f=simGame(SO(0),SO(1),1);p.log.push([3,SO(0),SO(1),...f]);p.champ=f[0]>f[1]?SO(0):SO(1)}return}p.r++;p.g=[[w[0],p.r===2?SO(0):SO(1)]];setPairs();return}
  if(p.g.every(g=>g.length===1)&&p.g.length===2||(p.g.length===1&&p.g[0].length===2)){if(st!=='hs'){p.champ=w[0];if(w[0]===S.team)trophy(st==='pro'?'Super Bowl champion':'National champion');return}}
  p.g=p.g.map(g=>g.filter(i=>p.bye.includes(i)||w.includes(i)));if(st==='pro'&&p.r===2&&w.includes(S.team))trophy(TEAMS[S.team].conf.slice(0,3)+' champion');p.r++;setPairs()}
 function postName(){const p=S.sea.post;if(p.bowl&&p.r===1&&p.bowl.includes(S.team))return'Bowl game';if(S.stage==='col'&&p.r===0)return TEAMS[S.team].conf+' championship';if(S.stage==='pro'&&p.r===2)return TEAMS[S.team].conf.slice(0,3)+' championship';return POSTN[S.stage][p.r]}
