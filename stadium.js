@@ -9,8 +9,8 @@ function stadHero(){const h=document.querySelector('#view .hero');if(!h||h.class
  let mid='';
  if(S.retired)mid=`<h1 class="sbig">Retired</h1><p class="sedge">Your playing days are done. Your story is on the Story tab.</p>`;
  else if(g){const o=team(g.opp),ra=Math.round(rat(S.team)),rb=Math.round(rat(g.opp)),d=Math.round((ra-rb)*.6+(g.home&&!g.neu?1.5:g.neu?0:-1.5)),where=g.neu?'Neutral site':g.home?'Home':'Away',wx=S.wx||'clear';
-  const side=(x,id,r,me)=>`<div class="stm ${me?'me':''}" style="--tp:${x.p}">${helmet(x,104)}<b>${esc(x.name)}</b><small>${esc(x.nick)} · ${recS(id)||'0-0'}</small><em><i>Rated</i>${r}</em></div>`;
-  mid=`<div class="schips"><span class="gch">${esc(weekName())}</span><span>${where}</span><span class="wx">${WXI[wx]||''}${wx==='clear'?'Clear skies':wx==='rain'?'Rain expected':'Snow expected'}</span>${rvT&&isRiv(S.team,g.opp)?`<span class="rvc">${esc(rvT)}</span>`:''}</div>
+  const side=(x,id,r,me)=>`<div class="stm ${me?'me':''}" style="--tp:${x.p}">${lvRank(id)?`<span class="srk">No. ${lvRank(id)}</span>`:''}${helmet(x,104)}<b>${esc(x.name)}</b><span class="stc">${esc(lvConf(id))}</span><small>${esc(x.nick)} · ${recS(id)||'0-0'}</small><em><i>Rated</i>${r}</em></div>`;
+  mid=`<div class="schips"><span class="gch">${esc(weekName())}</span><span>${where}</span><span class="slot">${esc(kickSlot(g))}</span><span class="wx">${WXI[wx]||''}${wx==='clear'?'Clear skies':wx==='rain'?'Rain expected':'Snow expected'}</span>${rvT&&isRiv(S.team,g.opp)?`<span class="rvc">${esc(rvT)}</span>`:''}</div>
   <div class="svs">${side(t,S.team,ra,1)}<div class="svx"><b>VS</b></div>${side(o,g.opp,rb,0)}</div>
   <p class="sedge">${d===0?'Dead even. Somebody has to make a play.':d>0?`You’re favored by about ${d}. Don’t let them hang around.`:`They’re favored by about ${-d}. Nobody expects you to win this one.`}</p>`}
  else{const bye=post&&!S.sea.over;mid=`<div class="schips"><span class="gch">${bye?'Postseason':'Season '+S.season}</span></div><h1 class="sbig">${bye?'Bye week':'Season over'}</h1><p class="sedge">${bye?'You earned a week off. Rest up and watch who you get next.':'That’s the year. See how it ended and get ready for the offseason.'}</p>`}
@@ -50,7 +50,7 @@ function nightTab(){const v=document.querySelector('#view');if(!v)return;const t
  v.querySelectorAll('.pad>header.ph').forEach(h=>{if(h.classList.contains('phs'))return;h.classList.add('phs');h.style.setProperty('--c1',t.p);h.insertAdjacentHTML('afterbegin',STFX);
   const ey=TABEYE[tab];if(ey){const h1=h.querySelector('h1');if(h1)h1.insertAdjacentHTML('beforebegin',`<p class="phe"><span>${S.season}</span>${esc(ey)} · ${esc(t.name)}</p>`)}})}
 const LhubN=hub;
-hub=function(){LhubN();try{if(S&&S.mode!=='coach'&&tab!=='week'&&tab!=='bracket')nightTab()}catch(e){console.error(e)}};
+hub=function(){LhubN();try{if(S&&S.mode!=='coach'&&tab!=='bracket')nightTab()}catch(e){console.error(e)}};
 
 /* ================= the trophy case ================= */
 const TCG='<defs><linearGradient id="tcg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#e0ae3a"/><stop offset="1" stop-color="#8a6413"/></linearGradient></defs>';
@@ -78,3 +78,12 @@ function tcPlace(){const v=document.querySelector('#view');if(!v||v.querySelecto
  else if(tab==='player'){const ph=v.querySelector('.pad>header.ph');if(ph&&!ph.querySelector('.tcgo')){const n=(S.tro||[]).length;const b=document.createElement('button');b.className='tcgo';b.innerHTML=`${tcIcon('cup')}<span>Trophy case · ${n}</span>`;b.onclick=()=>{Snd.play('tap');tab='legacy';hub();setTimeout(()=>{const s=document.querySelector('.tcs');s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60)};(ph.querySelector('.row')||ph).append(b)}}}
 const LhubT=hub;hub=function(){LhubT();try{tcPlace()}catch(e){console.error(e)}};
 const LcoachHubT=coachHub;coachHub=function(...a){const r=LcoachHubT(...a);try{tcPlace()}catch(e){console.error(e)}return r};
+
+/* level flavor: rankings, conferences, TV windows */
+function lvRank(id){if(S.stage!=='col')return 0;try{const i=poll().indexOf(id);return i>=0&&i<25?i+1:0}catch(e){return 0}}
+function lvConf(id){const c=TEAMS[id]&&TEAMS[id].conf||'';if(S.stage!=='pro')return c;try{const d=Object.keys(PRO_RAW).find(k=>PRO_RAW[k].some(r=>r[0]===id));if(!d)return c;const ids=tbl(PRO_RAW[d].map(r=>r[0])),i=ids.indexOf(id)+1;return d+' · '+i+(i===1?'st':i===2?'nd':i===3?'rd':'th')}catch(e){return c}}
+function kickSlot(g){const st=S.stage,op=g.opp,big=typeof pgWhy==='function'&&pgWhy(S.team,op),h=(S.sea.wk*7+(op.charCodeAt(0)||0))%4;
+ if(st==='hs')return S.sea.post?'Friday 7:00 PM · Playoffs':'Friday Night · 7:00 PM';
+ if(st==='col')return big&&big.big?'Saturday Primetime · 7:30 PM':['Saturday · Noon','Saturday · 3:30 PM','Saturday · 3:30 PM','Saturday · 8:00 PM'][h];
+ if(S.sea.post)return'Playoffs · '+(['Saturday 4:30 PM','Sunday 1:00 PM','Sunday 4:30 PM','Saturday 8:15 PM'][h]);
+ return big&&big.big?['Sunday Night · 8:20 PM','Monday Night · 8:15 PM','Thursday Night · 8:15 PM'][h%3]:['Sunday · 1:00 PM','Sunday · 1:00 PM','Sunday · 4:25 PM','Sunday · 4:05 PM'][h]}

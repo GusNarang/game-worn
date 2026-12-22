@@ -654,3 +654,13 @@ body.m-night .tcc b{color:var(--tg)}
 .ph .row .tcgo{margin:0}
 @media(max-width:600px){.tct{width:92px}.tcm img{height:62px}.tcsh:after{top:70px}.tcm{height:64px}.tcm .tci{width:50px;height:50px}}
 .tcs{grid-column:1/-1}
+.stm .stc{font:700 11.5px/1.2 var(--b);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.stm .srk{position:absolute;top:10px;right:12px;padding:4px 8px;border-radius:5px;background:#fff;color:#0a0d13;font:900 italic 14px/1 var(--d)}
+.schips .slot{background:rgba(10,13,19,.75)}
+body.m-night .sheet .bx{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);border-radius:5px}
+body.m-night .sheet .plays button{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);border-radius:12px;color:#fff}
+body.m-night .sheet .plays button:hover{background:rgba(255,255,255,.1)}
+body.m-night .sheet .plays button[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 20%,transparent);box-shadow:inset 0 0 0 2px var(--gold);color:#fff}
+body.m-night .sheet .plays button[aria-pressed=true] .pen g{stroke:var(--gold)}
+body.m-night .sheet .pen g{stroke:#e9ecf2}
+.hero.stad~.pad .sheet,.hero.stad~* .sheet{background:linear-gradient(180deg,#151a25,#0d1016 60%)!important}
