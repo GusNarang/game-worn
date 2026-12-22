@@ -226,3 +226,18 @@ svg.fc[data-pf]:hover{transform:scale(1.06)}
 .lad b{font:800 20px var(--d);text-transform:uppercase}.lad small{color:var(--mut)}
 @media(max-width:600px){.ph.ah{flex-direction:column;align-items:flex-start}.aface{width:110px;height:110px}}
 .ph.ah>div{min-width:0}.ph.ah h1{font-size:clamp(38px,6.5vw,78px);line-height:.95;overflow-wrap:break-word}
+/* more: captain, signature moves, highlights, family, achievements, Hall of Fame */
+.cbadge{display:inline-block;background:var(--a);color:var(--ai);font:800 15px var(--d);text-transform:uppercase;letter-spacing:.06em;padding:3px 10px;border-radius:5px;margin:4px 0 2px}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.sg{padding:12px 14px;border-radius:10px;border:1px dashed var(--line);display:grid;gap:3px;opacity:.6}.sg.on{opacity:1;border:1px solid var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}
+.sg b{font:800 19px var(--d);text-transform:uppercase}.sg small{color:var(--mut)}
+.hls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.hl{display:grid;gap:4px}.hl_s{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:4px}.hl b{font:800 19px var(--d);text-transform:uppercase}.hl span{color:var(--mut);font-size:14px}
+.fam{display:flex;gap:10px;align-items:center;overflow-x:auto;padding-bottom:6px}.fa{font-style:normal;opacity:.5;font-size:22px}
+.fm{min-width:150px;max-width:180px;display:grid;gap:3px;padding:12px;border-radius:12px;background:var(--pan);border:1px solid var(--line)}.fm.now{border-color:var(--a)}
+.fm img{width:100%;aspect-ratio:1;border-radius:9px;object-fit:cover}.fm small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}.fm b{font:800 19px var(--d)}.fm span{font-size:13.5px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.ach{padding:10px 12px;border-radius:9px;border:1px solid var(--line);opacity:.5;display:grid;gap:2px}.ach.on{opacity:1;border-color:var(--a);background:color-mix(in srgb,var(--a) 12%,transparent)}
+.ach b{font:800 17px var(--d);text-transform:uppercase}.ach small{font-size:12.5px;color:var(--mut)}
+.hof_w{display:flex;gap:18px;align-items:flex-start}.hof_f{width:130px;height:130px;border-radius:12px;object-fit:cover;filter:sepia(.35);box-shadow:0 0 0 3px #d4af37}
+@media(max-width:560px){.hof_w{flex-direction:column}}
