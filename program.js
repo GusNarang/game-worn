@@ -25,7 +25,7 @@ const FAC_C={hs:15000,col:1.4e6,pro:4e6},REV={hs:40000,col:7e6,pro:30e6};
 const facCost=(lv,st=S.stage)=>FAC_C[st]*(lv+1);
 function prog(id=S.team){S.prog=S.prog||{};let p=S.prog[id];if(!p){const t=TEAMS[id],st=t.stage,b=st==='hs'?50:st==='col'?55:70,s=st==='hs'?10:st==='col'?10:7,lv=k=>cl(Math.round(1+(t.rat-b)/s+((hsh(id+k)%7)-3)*.2),1,5);p=S.prog[id]={fac:{wr:lv('wr'),med:lv('med'),stad:lv('stad'),film:lv('film')},bank:Math.round(REV[st]*.45),bld:{},rev:0}}return p}
 const fac=k=>prog().fac[k];
-const diffB=()=>({easy:1.5,hard:-1.5}[S.diff]||0);
+const diffB=()=>({easy:1.5,hard:-1.5}[S.diff]||0)-({hs:0,col:.8,pro:1.4}[S.stage]||0);
 /* what your staff and buildings add to the team rating, in every game, coached or simmed */
 function staffB(){const H=S.hc;if(!H||!H.co)return 0;const c=H.co;return((c.oc?c.oc.lv-3:-1.2)+(c.dc?c.dc.lv-3:-1.2))*.45+(fac('film')-3)*.2+diffB()}
 
