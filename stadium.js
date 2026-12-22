@@ -42,3 +42,12 @@ bracketPage=function(){try{const T=bracketTree(),[h,s]=bracketLead(),p=S.sea.pos
   <section class="pos rdw"><div class="poh2"><h2>Your road</h2><span>${esc(team(S.team).name)}</span></div><ol class="rd">${road.map(r=>`<li class="${r.st}"><i></i><b>${esc(r.n)}</b><small>${esc(r.st==='won'?'Won '+r.sc:r.st==='lost'?'Lost '+r.sc:r.st==='next'?r.sc:r.st==='bye'?'Bye':r.st==='gone'?'—':live?'If you get there':'Get in first')}</small></li>`).join('')}</ol></section>
   ${!live?poBubble():''}
   <section class="pos bkp"><div class="poh2"><h2>The bracket</h2><span>${live?'Live':'Projected if it ended today'}</span></div>${bracketHTML()}</section>${extra}</div>`}catch(e){console.error(e);return LbracketPage()}};
+
+/* ================= the other tabs, under the lights ================= */
+const TABEYE={season:'The season',team:'The roster',player:'Your player',legacy:'Your story',bracket:''};
+function nightTab(){const v=document.querySelector('#view');if(!v)return;const t=team(S.team),b=document.body;
+ b.classList.add('m-stad','m-po','m-night');b.style.setProperty('--po',t.p);
+ v.querySelectorAll('.pad>header.ph').forEach(h=>{if(h.classList.contains('phs'))return;h.classList.add('phs');h.style.setProperty('--c1',t.p);h.insertAdjacentHTML('afterbegin',STFX);
+  const ey=TABEYE[tab];if(ey){const h1=h.querySelector('h1');if(h1)h1.insertAdjacentHTML('beforebegin',`<p class="phe"><span>${S.season}</span>${esc(ey)} · ${esc(t.name)}</p>`)}})}
+const LhubN=hub;
+hub=function(){LhubN();try{if(S&&S.mode!=='coach'&&tab!=='week'&&tab!=='bracket')nightTab()}catch(e){console.error(e)}};
