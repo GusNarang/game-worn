@@ -37,3 +37,25 @@ if(!document.getElementById('lvCSS')){const c=document.createElement('style');c.
 .lvr .lvx{margin-top:10px}.lvr .lvaw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .lvr .chip{background:rgba(255,255,255,.07);border-radius:999px;padding:5px 11px;font-size:13px}.lvr .chip small{opacity:.65;margin-left:4px}
 .bio .lvr{margin:16px 0 6px;padding:0;background:none;border:0}`;document.head.append(c)}
+
+/* ---- player mode: the same breakdown, level by level ---- */
+const PTOP=/^(PIAA state|National|Super Bowl) champion$/;
+function plvStats(){const out={},get=st=>out[st]||(out[st]={w:0,l:0,yrs:0,rs:0,tm:[],best:null,peak:0,ti:[],ch:[],aw:{},cur:null});
+ for(const h of S.hist||[]){const st=TEAMS[h.team]&&TEAMS[h.team].stage;if(!st)continue;const L=get(st);L.yrs++;if(!L.tm.includes(h.team))L.tm.push(h.team);L.peak=Math.max(L.peak,h.ovr||0);if(h.rs){L.rs++;continue}
+  const m=/^(\d+)-(\d+)$/.exec(h.rec||'');if(!m)continue;const w=+m[1],l=+m[2];L.w+=w;L.l+=l;const p=w/((w+l)||1);if(!L.best||p>L.best.p||p===L.best.p&&w>L.best.w)L.best={p,w,l,s:h.season,t:h.team,line:h.line}}
+ /* the season being played, until it lands in the history */
+ if(S.sea&&!(S.hist||[]).some(h=>h.season===S.season)){const r=S.sea.rec&&S.sea.rec[S.team];if(r&&r[0]+r[1]){const L=get(S.stage);L.w+=r[0];L.l+=r[1];L.cur={w:r[0],l:r[1]};if(!L.tm.includes(S.team))L.tm.push(S.team);L.peak=Math.max(L.peak,ovr())}}
+ for(const x of S.tro||[]){const st=TEAMS[x[2]]&&TEAMS[x[2]].stage;if(!st||/Hall of Fame|retired$/.test(x[0]))continue;const L=get(st);if(PTOP.test(x[0]))L.ti.push(x);else if(/champion$/i.test(x[0]))L.ch.push(x);else(L.aw[x[0]]||(L.aw[x[0]]=[])).push(x[1])}
+ return out}
+function plvHTML(){const all=plvStats(),lv=LVO.filter(k=>all[k]&&(all[k].yrs||all[k].cur||Object.keys(S.career[k]||{}).length));if(!lv.length)return'<section class="sec"><h2>Record by level</h2><p class="mut">Play a game to start your totals.</p></section>';
+ const tot=lv.reduce((a,k)=>[a[0]+all[k].w,a[1]+all[k].l],[0,0]),box=(v,k)=>`<div class="lvb"><b>${v}</b><span>${k}</span></div>`;
+ const chips=(xs)=>{const g={};xs.forEach(x=>(g[x[0]]||(g[x[0]]=[])).push(x[1]));return Object.entries(g).map(([n,ys0])=>{const ys=[...new Set(ys0)].sort();return`<span class="chip"><b>${esc(n)}</b>${ys.length>1?' ×'+ys.length:''} <small>${ys.join(', ')}</small></span>`}).join('')};
+ return`<section class="sec lvr"><div class="hd"><h2>Record by level</h2><span class="mut">${tot[0]}-${tot[1]} overall as a player</span></div>${lv.map(k=>{const L=all[k],sea=L.yrs+(L.cur?1:0),aw=Object.entries(L.aw).sort((a,b)=>b[1].length-a[1].length);
+  return`<div class="lvl"><div class="lvh"><h3>${LVN[k]}</h3><b class="lvrec">${L.w}-${L.l}</b><span class="mut">${pctS(L.w,L.l)}</span></div>
+   <div class="lvg">${box(sea,sea===1?'Season':'Seasons')}${box(L.ti.length,L.ti.length===1?'Title':'Titles')}${box(L.ch.length,'Other championships')}${box(aw.reduce((a,x)=>a+x[1].length,0),'Awards & trophies')}${box(L.peak||'—','Peak overall')}${box(L.tm.length,L.tm.length===1?'Team':'Teams')}${L.rs?box(L.rs,'Redshirt'):''}</div>
+   <div class="list lvx">${L.tm.length?`<div><b>Played for</b><span class="end">${L.tm.map(t=>esc(TEAMS[t].name)).join(', ')}</span></div>`:''}${L.best?`<div><b>Best season</b><span class="end">${L.best.w}-${L.best.l}, ${esc(TEAMS[L.best.t].name)}, ${L.best.s}<br><span class="mut">${esc(L.best.line)}</span></span></div>`:''}</div>
+   ${Object.keys(S.career[k]||{}).length?`<h4 class="lvs">Career stats</h4>${statGrid(S.career[k])}`:''}
+   <div class="lvaw">${L.ti.length||L.ch.length||aw.length?chips(L.ti)+chips(L.ch)+aw.map(([n,ys0])=>{const ys=[...new Set(ys0)].sort();return`<span class="chip"><b>${esc(n)}</b>${ys.length>1?' ×'+ys.length:''} <small>${ys.join(', ')}</small></span>`}).join(''):'<span class="mut">No awards at this level yet.</span>'}</div></div>`}).join('')}</section>`}
+/* swap the plain Career totals on the player tab for the full breakdown */
+{const _vp=vPlayer;vPlayer=function(v){const r=_vp.apply(this,arguments);try{const sec=[...v.querySelectorAll('section.sec')].find(s=>{const h=s.querySelector('h2');return h&&h.textContent.trim()==='Career'});if(sec)sec.outerHTML=plvHTML()}catch(e){console.error(e)}return r}}
+{const c=document.getElementById('lvCSS');if(c)c.textContent+=`.lvr .lvs{margin:14px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}`}
