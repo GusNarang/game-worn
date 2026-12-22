@@ -22,12 +22,18 @@ const posName=k=>typeof PGN!=='undefined'&&PGN[k]?PGN[k][1]:typeof POS!=='undefi
 const ft=v=>Math.floor(v/12)+'′'+(v%12)+'″';
 
 /* the facts about one person, always the same for the same name */
+/* where a player actually played, from the season-by-season history, in order */
+function almaOf(P){if(!P)return null;const seen=[],add=i=>{if(i&&TEAMS[i]&&!seen.includes(i))seen.push(i)};add(P.alma&&P.alma.hs);(P.hist||[]).slice().reverse().forEach(h=>add(h.team));add(P.alma&&P.alma.col);add(P.team);
+ const by=st=>seen.filter(i=>TEAMS[i].stage===st);return{hs:by('hs')[0]||(P.alma&&P.alma.hs)||null,hss:by('hs'),cols:by('col'),pros:by('pro')}}
+/* a coach who used to be your player: recover the schools from the retired player save */
+function myAlma(){if(!S)return null;if(S.mode!=='coach')return almaOf(S);if(S.alma&&S.alma.cols)return S.alma;try{const sv=load();if(sv&&sv.retired&&sv.name===S.name){S.alma=almaOf(sv);if(!S.home&&sv.home)S.home=sv.home;if(!S.major&&sv.major)S.major=sv.major;return S.alma}}catch(e){}return null}
+const almaN=l=>l.map(i=>TEAMS[i].name).join(', ');
 function bio(who,t){const me=who.me,coach=!!who.k,nm=me?S.name:who.n||'',r=FACE.rnd(nm+'|bio'),R=(a,b)=>a+r()*(b-a),pk=l=>l[Math.floor(r()*l.length)],st=(t&&t.stage)||S.stage;
  const pos=me?S.pos:who.p,h=HTW[pos]||HTW.LB,yr=me?(S.stage==='pro'?null:Math.min(4,S.year)):who.y,age=me?S.age:coach?who.age:who.a||(st==='hs'?14+(yr||1):st==='col'?17+(yr||1):Math.round(R(22,31)));
- const fill=s=>s.replace(/\{(\w+)\}/g,(_,k)=>pk(FILL[k]||['']));const facts=[];const pool=(coach?COACH_FACTS:FACTS).slice();for(let i=0;i<3;i++)facts.push(fill(pool.splice(Math.floor(r()*pool.length),1)[0]));
+ const fill=s=>s.replace(/\{(\w+)\}/g,(_,k)=>pk(FILL[k]||['']));const facts=[];const pool=(coach?COACH_FACTS:FACTS).slice().filter(f=>!(me&&coach&&/in college before|before he got into coaching|Married with/.test(f)));for(let i=0;i<3;i++)facts.push(fill(pool.splice(Math.floor(r()*pool.length),1)[0]));if(me&&coach&&typeof isF==='function'&&isF())facts.forEach((f,i)=>facts[i]=f.replace(/\bhis\b/g,'her').replace(/\bhim\b/g,'her').replace(/\bhe\b/g,'she'));
  const col=pk(COL_IDS.map(i=>TEAMS[i].name)),inches=Math.round(R(h[0],h[1])-(st==='hs'&&yr<3?1.5:0)),lbs=Math.round(R(h[2],h[3])*(st==='hs'?.88+(yr||1)*.02:1)/1)*1;
  return{nm,pos,age,yr,coach,me,
-  home:me&&S.home?S.home:st==='hs'&&!coach?pk(HS_HOMES):pk(HOMES),major:me&&S.major?S.major:pk(MAJORS),col:me&&S.colT?TEAMS[S.colT].name:col,vibe:pk(VIBE),nick:r()<.45?pk(NICK):null,
+  home:me&&S.home?S.home:st==='hs'&&!coach?pk(HS_HOMES):pk(HOMES),major:me&&S.major?S.major:pk(MAJORS),col:me&&S.colT?TEAMS[S.colT].name:me&&myAlma()?(almaN(myAlma().cols)||null):col,hs:me&&myAlma()&&myAlma().hs?TEAMS[myAlma().hs].name:null,pro:me&&myAlma()&&myAlma().pros.length?almaN(myAlma().pros):null,vibe:pk(VIBE),nick:r()<.45?pk(NICK):null,
   ht:ft(inches),wt:Math.round(lbs/1)+' lb',facts,stops:coach?[...Array(Math.max(1,Math.min(4,Math.floor((age-26)/7))))].map(()=>[pk([...COL_IDS,...HS_IDS].map(i=>TEAMS[i].name)),pk(['Graduate assistant','Position coach','Recruiting coordinator','Special teams coordinator','Assistant head coach'])]):[]}}
 
 function bioHTML(who,t){t=t||team(S.team);const b=bio(who,t),st=t.stage,row=(k,v)=>v?`<div><span>${k}</span><b>${esc(String(v))}</b></div>`:'';let rows='',stats='';
@@ -54,7 +60,7 @@ const HS_STY=[['fade','Fade'],['buzz','Buzz'],['waves','Waves'],['crop','Crop'],
 const HC_L=[['black','Black'],['dkbrown','Dark brown'],['brown','Brown'],['ltbrown','Light brown'],['blond','Blond'],['red','Red']];
 const BD_L=[['none','Clean'],['stubble','Stubble'],['mus','Mustache'],['goatee','Goatee'],['full','Full beard']];
 const IR_L=[['dkbrown','Dark brown'],['brown','Brown'],['hazel','Hazel'],['green','Green'],['blue','Blue'],['gray','Gray']];
-function editMe(){const t=team(S.team),cm=S.mode==='coach',d={col:S.colT||'',name:S.name,num:S.num,major:S.major||bio({me:1},t).major,home:S.home||bio({me:1},t).home,look:{...(S.look||{})}};let busyE=0;
+function editMe(){const t=team(S.team),cm=S.mode==='coach',d={col:S.colT||(myAlma()&&myAlma().cols.slice(-1)[0])||'',name:S.name,num:S.num,major:S.major||bio({me:1},t).major,home:S.home||bio({me:1},t).home,look:{...(S.look||{})}};let busyE=0;
  const prev=()=>{const L=d.look,o={p:t.p,s:t.s,coach:cm,age:cm?(S.age||40)+(S.hc.yrs||0):S.age,look:Object.keys(L).length?L:null},seed=d.name+'|me'+(L.v||'');const img=modal.querySelector('#lkI');if(img)img.src=FACE.url(seed,o)};
  const chips=(g,l,cur)=>`<div class="lk_c" data-g="${g}">${l.map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
  const draw=()=>{const L=d.look;modal.innerHTML=`<div class="dlg lk" role="dialog" aria-modal="true" aria-label="Edit your ${cm?'coach':'player'}"><h2>Edit your ${cm?'coach':'player'}</h2><div class="lk_w"><div class="lk_p"><img id="lkI" alt="Your player" width="200" height="200"><button type="button" class="alt sm" id="lkN">New face shape</button></div><div class="lk_f">
@@ -81,9 +87,9 @@ vPlayer=function(v){_vPlayer2(v);const h=v.querySelector('.ph');if(h&&S.mode!=='
 /* ---- your head coach's profile ---- */
 function coachMeHTML(){const H=S.hc,t=team(S.team),b=bio({me:1,k:'hc'},t),row=(k,v)=>v!=null&&v!==''?`<div><span>${k}</span><b>${esc(String(v))}</b></div>`:'',bg=BGS.find(x=>x[0]===H.bg),titles=S.tro.filter(x=>/champion$/i.test(x[0])).length;
  const stops=[];(H.hist||[]).slice().reverse().forEach(h=>{const l=stops[stops.length-1];if(l&&l.t===h.t){l.e=h.s;l.w+=h.w;l.l+=h.l}else stops.push({t:h.t,b:h.s,e:h.s,w:h.w,l:h.l})});
- return`<div class="bio"><div class="bio_g">${row('Record',S.cr[0]+'-'+S.cr[1])+row('Seasons',H.yrs||0)+row('Titles',titles)+row('Age',(S.age||40)+(H.yrs||0))+row('Known as',bg&&bg[1])+row('Reputation',repWord(H.rep))+row('Job security',jobWord(H.sec))+row('Team morale',morWord(H.mor))+row('Hometown',b.home)+row('Played at',b.col)+row('Degree',b.major)+row('Personality',b.vibe)}</div>
- ${bg?`<p class="bio_s">${esc(bg[2])}.</p>`:''}${H.ply?`<h3>Playing career</h3><p class="bio_s">${esc(POS[H.ply.pos].n)}, ${H.ply.yrs} pro season${H.ply.yrs===1?'':'s'}. ${esc(H.ply.line||'')}</p>`:''}
- <h3>Head coaching stops</h3><ul class="bio_l">${stops.length?stops.map(s=>`<li>${esc(TEAMS[s.t].name)}, ${s.b===s.e?s.b:s.b+' to '+s.e}: ${s.w}-${s.l}</li>`).join(''):`<li>${esc(t.name)}, ${S.season}: first season</li>`}</ul>
+ return`<div class="bio"><div class="bio_g">${row('Record',S.cr[0]+'-'+S.cr[1])+row('Seasons',H.yrs||0)+row('Titles',titles)+row('Age',(S.age||40)+(H.yrs||0))+row('Known as',bg&&bg[1])+row('Reputation',repWord(H.rep))+row('Job security',jobWord(H.sec))+row('Team morale',morWord(H.mor))+row('Hometown',b.home)+row('High school',b.hs)+row(b.hs&&!b.col?'College':'Played at',b.col||(b.hs?'Did not play':null))+row('Pro',b.pro)+row('Degree',b.major)+row('Personality',b.vibe)}</div>
+ ${bg?`<p class="bio_s">${esc(bg[2])}.</p>`:''}${(()=>{const A=myAlma(),P2=H.ply||(S.asst&&S.asst.ply);if(!P2&&!(A&&A.cols.length))return'';const path=A?[almaN(A.hss),almaN(A.cols),almaN(A.pros)].filter(Boolean).join(', then '):'';return`<h3>Playing career</h3><p class="bio_s">${P2?esc(POS[P2.pos].n)+'. ':''}${path?esc(path)+'. ':''}${P2?P2.yrs+' pro season'+(P2.yrs===1?'':'s')+'. '+esc(P2.line||''):''}</p>`})()}
+ <h3>${stops.length||!S.asst?'Head coaching stops':'Coaching stops'}</h3><ul class="bio_l">${!stops.length&&S.asst&&typeof aTitle==='function'?`<li>${esc(t.name)}, ${S.season}: ${esc(aTitle(S.asst))}</li>`:''}${stops.length?stops.map(s=>`<li>${esc(TEAMS[s.t].name)}, ${s.b===s.e?s.b:s.b+' to '+s.e}: ${s.w}-${s.l}</li>`).join(''):(S.asst?'':`<li>${esc(t.name)}, ${S.season}: first season</li>`)}</ul>
  <h3>Fun facts</h3><ul class="bio_l">${b.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`}
 async function showCoachMe(){const t=team(S.team);const i=await ask(S.hc.name,`<div class="bioh">${jers(t,'',150,{me:1})}<div><b>${esc(t.name)}</b><span>Head coach</span></div></div>${coachMeHTML()}`,['Edit your coach','Close']);if(i===0)editMe()}
 const _showMe=showMe;

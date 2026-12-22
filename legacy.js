@@ -227,7 +227,7 @@ async function legacyStart(){const P=S,cm=P.mode==='coach',ln=lastN(P.name);
  const entry={n:cm?H.name:P.name,m:cm?'coach':'player',hof:Math.round(hof),pos:P.pos,num:P.num,s:P.season,tro:P.tro.filter(z=>z[0]!=='Hall of Fame').length,rec:cm?P.cr[0]+'-'+P.cr[1]:null,seed:P.name+'|me'+(P.look&&P.look.v||''),look:P.look||null,tm:P.team,age:pa},fam=[...(P.fam||[]),entry],papers=(P.papers||[]).slice(0,6);
   if(d.g==='f')return lgCoachKid(P,d,entry,fam,papers,tr,ln);
   if(cm){const sv=load();if(sv&&!sv.retired&&await ask('You have a player career going','<p>'+esc(sv.name)+'’s career at '+esc(TEAMS[sv.team].name)+' will be replaced by your son’s.</p>',['Replace it','Go back']))return}
- newCareer({name:d.first+' '+ln,num:d.num,pos:d.pos,skin:P.skin!=null?P.skin:3,build:'tech',team:d.hs,diff:P.diff||'normal',season:Math.max((P.season||2026)+1,d.kid&&d.kid.s!=null?d.kid.s+14:0)});S.diff=P.diff||'normal';S.fam=fam;S.papers=papers;
+ newCareer({name:d.first+' '+ln,num:d.num,pos:d.pos,skin:P.skin!=null?P.skin:3,build:'tech',team:d.hs,diff:P.diff||'normal',season:Math.max((P.season||2026)+1,d.kid&&d.kid.s!=null?d.kid.s+14:0)});S.diff=P.diff||'normal';S.fam=fam;S.papers=papers;S.home=TEAMS[d.hs].name.replace(/\s*\(.*\)$/,'')+', PA';
  S.look={v:'k'+RI(1,9999)};if(tr.tone!=null)S.look.tone=tr.tone;if(tr.hc&&tr.hc!=='gray'&&tr.hc!=='white')S.look.hc=tr.hc;if(tr.iris)S.look.iris=tr.iris;if(d.g==='f')S.look.g='f';
  const b=cl(hof/25,0,3);AK.forEach(k=>S.at[k]=cl(S.at[k]+b*.8,30,80));if(cm)S.at.iq=cl(S.at.iq+3,30,80);S.fame+=4+cl(hof/8,0,12);S.coach=55;
  S.feed=[];feed('Friday Night Wire','Another '+ln+' makes varsity at '+team(S.team).name+'. '+S.name+' is the '+(d.g==='f'?'daughter':'son')+' of '+entry.n+'.');
@@ -252,7 +252,7 @@ lifeAfter=async function(){const P=S,sv=coachSave();if(sv&&!sv.ret&&await ask('Y
  const al=P.alma||{},rep=cl(9+P.hof*.6+P.fame*.1,10,74),l=[];const push=(t,w)=>{if(t&&TEAMS[t]&&!l.some(x=>x[0]===t))l.push([t,w])};
  push(al.hs,'Where it started');push(al.col,'Your college wants you back');aJobs(0,rep,6).forEach(j=>{if(l.length<4)push(j.t,'They saw you play')});
  const i=await ask('Your first job',`<p>Nobody hands a whistle to a rookie coach, even you. Everybody starts as a position coach. These people picked up.</p>`,[...l.map(([x,w])=>({t:AROLE[P.pos]+', '+TEAMS[x].name,d:LV[TEAMS[x].stage]+', rated '+TEAMS[x].rat+'. '+w,i:helmet(TEAMS[x],42)})),'Not yet']);if(i===l.length){return hub()}
- const id=l[i][0],bg=P.pos==='QB'?'qb':POS[P.pos].side==='D'?'def':P.chem>70?'mot':'film';S=null;newCoach(P.name,bg,TEAMS[id].stage,id,(P.season||2025)+1);S.age=P.age;if(P.life)S.life=P.life;S.look=P.look||null;S.fam=P.fam;S.papers=(P.papers||[]).slice(0,6);
+ const id=l[i][0],bg=P.pos==='QB'?'qb':POS[P.pos].side==='D'?'def':P.chem>70?'mot':'film';S=null;newCoach(P.name,bg,TEAMS[id].stage,id,(P.season||2025)+1);S.age=P.age;if(P.life)S.life=P.life;S.look=P.look||null;S.fam=P.fam;S.alma=almaOf(P);if(P.home)S.home=P.home;if(P.major)S.major=P.major;if(P.colT)S.colT=P.colT;S.papers=(P.papers||[]).slice(0,6);
  S.asst={lv:0,pos:P.pos,yrs:0,rep,sk:cl(50+P.hof*.25+(P.at.iq-60)*.5,45,82),boss:newName(),log:[],off:[],focus:'dev',bg,ply:{pos:P.pos,num:P.num,line:statLine(P.career.pro),hof:Math.round(P.hof),yrs:P.year,nem:P.nem?{n:P.nem.n,w:P.nem.w,l:P.nem.l}:null},nem:P.nem?P.nem.n:null,pt:1+(P.hof>=50?2:P.hof>=20?1:0)};
  save();coachHub();await ask(aTitle(S.asst),`<div class="row" style="flex-wrap:nowrap">${jers(TEAMS[id],P.num,92,{n:P.name,i:'me',a:P.age})}<p style="flex:1">${esc(TEAMS[id].name)} hire you to coach the ${esc(POS[P.pos].n.toLowerCase())}s. Your boss is Coach ${esc(lastN(S.asst.boss))}. Do the job, and you’ll get his someday.</p></div>`,['Get to work']);coachHub()};
 const AFOC=[['dev','Develop your players','Your unit plays better'],['film','Learn the whole playbook','You get better as a coach'],['net','Work the phones','More people know your name']];
@@ -311,7 +311,7 @@ async function lgCoachKid(P,d,entry,fam,papers,tr,ln){const cm=P.mode==='coach',
  if(!cm&&sv&&!sv.ret&&await ask('You already coach','<p>Your coaching career at '+esc(TEAMS[sv.team].name)+' will be replaced by your daughter’s.</p>',['Start hers instead','Go back']))return;
  const k=d.kid,yr=Math.max((P.season||2026)+1,k&&k.s!=null?k.s+22:0),age=k&&k.s!=null?Math.max(22,yr-k.s):22,b=k&&k.b!=null?k.b:55,hof=entry.hof||0;
  const rep=cl(6+hof*.3+(b-50)*.1+(cm?4:0),5,40),bg=d.pos==='QB'?'qb':POS[d.pos].side==='D'?'def':b>=70?'mot':'film',id=d.hs;
- S=null;newCoach(d.first+' '+ln,bg,TEAMS[id].stage,id,yr);S.age=age;S.look={v:'k'+RI(1,9999),g:'f'};if(tr.tone!=null)S.look.tone=tr.tone;if(tr.hc&&tr.hc!=='gray'&&tr.hc!=='white')S.look.hc=tr.hc;if(tr.iris)S.look.iris=tr.iris;
+ S=null;newCoach(d.first+' '+ln,bg,TEAMS[id].stage,id,yr);S.alma={hs:id,hss:[id],cols:[],pros:[],np:1};S.home=TEAMS[id].name.replace(/\s*\(.*\)$/,'')+', PA';S.age=age;S.look={v:'k'+RI(1,9999),g:'f'};if(tr.tone!=null)S.look.tone=tr.tone;if(tr.hc&&tr.hc!=='gray'&&tr.hc!=='white')S.look.hc=tr.hc;if(tr.iris)S.look.iris=tr.iris;
  S.fam=fam;S.papers=papers;S.diff=P.diff||'normal';
  S.asst={lv:0,pos:d.pos,yrs:0,rep,sk:cl(50+hof*.2+(b-50)*.15+(k&&k.tr?k.tr*2:0)+(cm?3:0),45,80),boss:newName(),log:[],off:[],focus:'dev',bg,ply:null,nem:null,pt:1+(hof>=50?1:0)+(b>=70?1:0)};
  save();ctab='games';Snd.play('td');coachHub();
