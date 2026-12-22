@@ -14,3 +14,12 @@ const bzIdle=()=>!document.getElementById('arn')&&!document.querySelector('#moda
 for(const nm of['playGame','simWeek','simAll','doAct']){const f=window[nm];if(typeof f!=='function')continue;const w=async function(){try{return await f.apply(this,arguments)}catch(e){console.error(e);busy=false;try{hub()}catch(x){}}};window[nm]=w}
 {const f=offseason;offseason=async function(){if(busy&&bzIdle())busy=false;return f.apply(this,arguments)}}
 {const f=enter;enter=async function(){if(busy&&bzIdle()&&S&&(S.off||S.sea&&S.sea.over))busy=false;return f.apply(this,arguments)}}
+
+/* ---- a daughter's rival is a girl too ---- */
+const NEM_FN=['Aaliyah','Bianca','Camila','Daniela','Eden','Gianna','Isla','Jasmine','Kiara','Lena','Mackenzie','Nadia','Paige','Riley','Sasha','Talia','Valentina','Wren','Zara','Brielle'];
+const nemF=()=>!!(S&&S.nem&&S.nem.g==='f');
+function nemG(x,...v){let s=Array.isArray(x)&&x.raw?x.reduce((a,p,i)=>a+p+(i<v.length?v[i]:''),''):String(x);if(!nemF())return s;
+ return s.replace(/\bHe\b/g,'She').replace(/\bhe\b/g,'she').replace(/\bHis\b/g,'Her').replace(/\bhis\b/g,'her').replace(/\bHimself\b/g,'Herself').replace(/\bhimself\b/g,'herself').replace(/\bHim\b/g,'Her').replace(/\bhim\b/g,'her').replace(/\bthe man across from you\b/g,'the woman across from you').replace(/\bguy\b/g,'girl')}
+function nemGirl(){try{if(!S||S.mode==='coach'||!S.nem||!(typeof isF==='function'&&isF())||S.nem.g==='f')return;const n=S.nem,old=n.n,ln=old.split(' ').slice(1).join(' ')||pickOf(LN2),fn=NEM_FN[pgH(old)%NEM_FN.length];n.g='f';n.n=fn+' '+ln;(n.log||[]).forEach(e=>{e[1]=String(e[1]).split(old).join(n.n)});const q=S.ros&&S.ros.find(p=>p.nem);if(q)q.n=n.n}catch(e){console.error(e)}}
+const _ngHub=hub;hub=function(){nemGirl();return _ngHub.apply(this,arguments)};
+const _ngNS=nemSeason;nemSeason=function(){const r=_ngNS.apply(this,arguments);nemGirl();return r};

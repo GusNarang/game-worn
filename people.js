@@ -39,7 +39,7 @@ function bioHTML(who,t){t=t||team(S.team);const b=bio(who,t),st=t.stage,row=(k,v
   if(who.inj>0)rows+=row('Status','Hurt, out '+wks(who.inj));if(st==='pro'&&who.sal)rows+=row('Contract','$'+who.sal+'M, '+who.yrs+(who.yrs===1?' year':' years'));
   const sl=b.me?(S.sea&&S.sea.stats&&S.sea.grades&&S.sea.grades.length?statLine(S.sea.stats):''):who.s&&typeof pline==='function'?pline(who):'';
   if(b.me)stats=`<h3>This season</h3><p class="bio_s">${esc(sl||'No stats yet.')}</p>`;else if(sl)stats=`<h3>This season</h3><p class="bio_s">${esc(sl)}</p>`;
-  if(who.w!=null&&who.l!=null&&S.nem&&who===S.nem)stats+=`<h3>Against you</h3><p class="bio_s">You’re ${who.w}-${who.l} against him.</p>`}
+  if(who.w!=null&&who.l!=null&&S.nem&&who===S.nem)stats+=nemG`<h3>Against you</h3><p class="bio_s">You’re ${who.w}-${who.l} against him.</p>`}
  return`<div class="bio"><div class="bio_g">${rows}</div>${stats}<h3>${b.me?'About you':'Fun facts'}</h3><ul class="bio_l">${b.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`}
 
 async function showBio(e){if(!e||!e.who)return;const{who,t,n}=e;if(who.me)return showMe();const nm=who.n||t.name,big=jers(t,who.k?'':(who.num!=null?who.num:n),150,who);

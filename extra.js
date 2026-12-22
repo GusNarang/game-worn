@@ -39,11 +39,11 @@ finishGame=function(){const nmu=G&&G.nmu,riv=G&&G.riv,bn=G&&G.bench,inj0=S.inj>0
 
 /* ---- rival payoffs ---- */
 const _nemSeason=nemSeason;
-nemSeason=function(){_nemSeason();const n=S.nem;if(n&&S.stage==='pro'&&S.year>=2&&n.team!==S.team&&!n.mate&&Math.random()<.1){n.team=S.team;n.mate=1;feed('Transactions',n.n+' signs with the '+team(S.team).name+'. Yes, really.');popQ({t:'Teammates',b:`<p>${esc(n.n)} just signed with the ${esc(team(S.team).name)}. Same locker room. Same meetings. Same film.</p><p class="mut">After all of it, you’re on the same side.</p>`})}};
+nemSeason=function(){_nemSeason();const n=S.nem;if(n&&S.stage==='pro'&&S.year>=2&&n.team!==S.team&&!n.mate&&Math.random()<.1){n.team=S.team;n.mate=1;feed('Transactions',n.n+' signs with the '+team(S.team).name+'. Yes, really.');popQ({t:'Teammates',b:nemG`<p>${esc(n.n)} just signed with the ${esc(team(S.team).name)}. Same locker room. Same meetings. Same film.</p><p class="mut">After all of it, you’re on the same side.</p>`})}};
 const _closeWeek=closeWeek;
 closeWeek=function(mine){_closeWeek(mine);if(S.mode==='coach')return;const s=S.sea,p=s.post;
  if(!p)raceWeek();
- const g=curGame(),n=S.nem;if(p&&n&&g&&g.opp===n.team&&S.nemT!==S.season){const last=S.stage==='hs'?p.r===3:S.stage==='col'?p.r===4:p.r===3;if(last){S.nemT=S.season;popQ({t:'It had to be him',b:`<p>For the title, it’s ${esc(team(n.team).name)}. Which means it’s ${esc(n.n)}.</p><p class="mut">You’re ${n.w}-${n.l} against him. One more.</p>`,ok:'Let’s go'})}}
+ const g=curGame(),n=S.nem;if(p&&n&&g&&g.opp===n.team&&S.nemT!==S.season){const last=S.stage==='hs'?p.r===3:S.stage==='col'?p.r===4:p.r===3;if(last){S.nemT=S.season;popQ({t:nemG('It had to be him'),b:nemG`<p>For the title, it’s ${esc(team(n.team).name)}. Which means it’s ${esc(n.n)}.</p><p class="mut">You’re ${n.w}-${n.l} against him. One more.</p>`,ok:'Let’s go'})}}
  if(p&&p.champ&&!s.lh)logLH()};
 
 /* ---- off-field choices. o: [label, fx now, later {w weeks, t, b, fx}] ---- */
