@@ -36,11 +36,23 @@ const VEN={
  tem:['Lincoln Financial Field',69796,2003,'b','LRAB','roof:LR,city','The Linc'],tul:['Yulman Stadium',30000,2014,'h','L','',''],tlsa:['H. A. Chapman Stadium',30000,1930,'b','L','',''],
  uab:['Protective Stadium',47100,2021,'b','L','city',''],utsa:['Alamodome',64000,1993,'d','','dome,city',''],
  nd:['Notre Dame Stadium',77622,1930,'b','LR','mural,trees','The House That Rockne Built']};
-VEN.pit=VEN.pitt; /* the Steelers and Pitt share a building */
+/* the NFL */
+Object.assign(VEN,{
+ buf:['Highmark Stadium',62000,2026,'b','LR','roof:LR',''],ne:['Gillette Stadium',65878,2002,'b','LR','lighthouse','Foxborough'],nyj:['MetLife Stadium',82500,2010,'b','LRAB','city',''],
+ bal:['M&T Bank Stadium',71008,1998,'b','LRAB','city',''],cinb:['Paycor Stadium',65515,2000,'b','LR','water,city','The Jungle'],cle:['Huntington Bank Field',67431,1999,'b','LRAB','water','Home of the Dawg Pound'],
+ houx:['NRG Stadium',72220,2002,'b','LRAB','retract',''],indc:['Lucas Oil Stadium',67000,2008,'b','LRAB','retract,city',''],jax:['EverBank Stadium',67814,1995,'b','LR','water',''],ten:['Nissan Stadium',69143,1999,'b','LR','water,city',''],
+ den:['Empower Field at Mile High',76125,2001,'b','LRAB','mtn','Mile High'],kc:['GEHA Field at Arrowhead Stadium',76416,1972,'b','LRAB','','Arrowhead'],lv:['Allegiant Stadium',65000,2020,'b','LRAB','dome,city','The Death Star'],
+ lar:['SoFi Stadium',70240,2020,'b','LRAB','canopy,city',''],dal:['AT&T Stadium',80000,2009,'b','LRAB','retract','Jerry World'],was:['Northwest Stadium',67617,1997,'b','LRAB','',''],
+ chi:['Soldier Field',61500,1924,'b','LR','peri,water,city',''],det:['Ford Field',65000,2002,'b','LRAB','dome,city',''],gb:['Lambeau Field',81441,1957,'b','','','The Frozen Tundra'],
+ min:['U.S. Bank Stadium',66655,2016,'b','LRAB','canopy,city',''],atl:['Mercedes-Benz Stadium',71000,2017,'b','LRAB','retract,city',''],car:['Bank of America Stadium',74867,1996,'b','LR','city',''],
+ no:['Caesars Superdome',73208,1975,'b','LRAB','dome,city','The Superdome'],ari:['State Farm Stadium',63400,2006,'b','LR','retract,mtn',''],sf:['Levi’s Stadium',68500,2014,'b','L','',''],
+ sea:['Lumen Field',68740,2002,'b','LR','roof:LR,water,mtn,city','']});
+/* shared buildings */
+VEN.pit=VEN.pitt;VEN.nyg=VEN.nyj;VEN.lac=VEN.lar;VEN.miad=VEN.mia;VEN.phi=VEN.tem;VEN.tb=VEN.usf;
 function vnOf(id){const t=TEAMS[id];if(!t)return null;if(VEN[id]){const v=VEN[id];return{id,t,name:v[0],cap:v[1],open:v[2],shape:v[3],up:v[4],f:v[5]?v[5].split(','):[],nick:v[6],real:1}}
  const h=pgH(id+'venue');if(t.stage==='hs')return{id,t,name:t.name+' Stadium',cap:2500+Math.round(t.rat*45/100)*100,open:1930+h%60,shape:'s',up:'',f:['track'].concat(h%3?[]:['trees']),nick:''};
  return{id,t,name:'Home of the '+t.nick,cap:63000+h%10000,open:1995+h%28,shape:'b',up:'LRAB',f:h%2?['roof:LR']:[],nick:''}}
-const vnRank=id=>{const l=Object.keys(VEN).filter(k=>k!=='pit').sort((a,b)=>VEN[b][1]-VEN[a][1]);return l.indexOf(id)+1};
+const vnRank=id=>{const st=TEAMS[id]&&TEAMS[id].stage,ids=st==='pro'?PRO_IDS:COL_IDS,seen=new Set(),l=ids.filter(k=>VEN[k]&&!seen.has(VEN[k])&&seen.add(VEN[k])).sort((a,b)=>VEN[b][1]-VEN[a][1]);return l.findIndex(k=>VEN[k]===VEN[id])+1};
 
 /* ---------- geometry ---------- */
 const VN_E=.34,VN_A=64,VN_B=35;
@@ -92,8 +104,9 @@ function vnBuild(v,day){const P=[],t=v.t,pc=vnHex(t.p),sc=vnHex(t.s),rnd=(()=>{l
   else if(f('hill')&&sd==='B'){for(let k=0;k<3;k++){const d0=k*12,d1=(k+1)*12,[a,b]=vnRing(t0,VN_A+d0,VN_B+d0),[c,d]=vnRing(t1,VN_A+d0,VN_B+d0),[e,g]=vnRing(t1,VN_A+d1,VN_B+d1),[h,j]=vnRing(t0,VN_A+d1,VN_B+d1),z=x=>.4+x*.32;add([[a,b,z(d0)],[c,d,z(d0)],[e,g,z(d1)],[h,j,z(d1)]],vnMix(day?[70,130,60]:[24,60,30],[0,0,0],rnd()*.15))}}}
  if(f('rockm')){const x0=VN_A+8,z=x=>.4+(x-VN_A)*.32+.3,M=[[0,-9],[0,-5.5],[0,-2],[0,2],[0,5.5],[0,9]];const pts=[[0,-9],[14,-9],[14,-6],[6,0],[14,6],[14,9],[0,9],[0,6],[8,3.5],[8,-3.5],[0,-6]];add(pts.map(([dx,y])=>[x0+dx,y,z(x0+dx)]),[245,245,240])}
  /* the dome */
- if(f('dome')){const R=VN_A+D,rings=5;for(let r=0;r<rings;r++)for(let i=0;i<24;i++){const t0=i/24*Math.PI*2,t1=(i+1)/24*Math.PI*2,k0=r/rings,k1=(r+1)/rings,zt=(top.L||30),h=34;
-  const pt=(t,k)=>{const[x,y]=vnRing(t,(VN_A+D)*Math.cos(k*Math.PI/2),(VN_B+D)*Math.cos(k*Math.PI/2));return[x,y,zt+Math.sin(k*Math.PI/2)*h]};add([pt(t0,k0),pt(t1,k0),pt(t1,k1),pt(t0,k1)],day?[236,238,242]:[120,126,140],{a:.42})}}
+ if(f('dome')||f('retract')||f('canopy')){const R=VN_A+D,rings=5;for(let r=0;r<rings;r++)for(let i=0;i<24;i++){const t0=i/24*Math.PI*2,t1=(i+1)/24*Math.PI*2,k0=r/rings,k1=(r+1)/rings,zt=(top.L||30),h=34;
+  const pt=(t,k)=>{const[x,y]=vnRing(t,(VN_A+D)*Math.cos(k*Math.PI/2),(VN_B+D)*Math.cos(k*Math.PI/2));return[x,y,zt+Math.sin(k*Math.PI/2)*h]};if(f('retract')&&r>=3)continue;add([pt(t0,k0),pt(t1,k0),pt(t1,k1),pt(t0,k1)],f('canopy')?(day?[220,235,250]:[150,170,200]):day?[236,238,242]:[120,126,140],{a:f('canopy')?.22:f('retract')?.6:.42})}}
+ if(f('lighthouse')){const x=VN_A+(top.Bd||lowD('B')||20)+6,h=(top.B||30)+34;vnBox(add,x,-4,8,8,0,h,day?[240,240,236]:[150,150,150],null);add([[x,-5,h],[x+9,-5,h],[x+9,5,h+6],[x,5,h+6]],[255,240,170],{glow:1})}
  /* press box on the home sideline */
  const pz=top.L||zL(lowD('L')),pd=top.Ld||lowD('L');vnBox(add,-36,-(VN_B+pd)-3,72,9,pz,pz+(hs?6:12),hs?[110,110,120]:day?[60,64,76]:[26,28,36],[255,236,190]);
  /* scoreboard over end A */
@@ -106,7 +119,7 @@ function vnBuild(v,day){const P=[],t=v.t,pc=vnHex(t.p),sc=vnHex(t.s),rnd=(()=>{l
  if(f('rotunda'))vnBox(add,-(VN_A+D+30),-16,26,32,0,34,day?[196,180,150]:[80,72,62],null);
  if(f('mural')){const x=-(VN_A+D+150);vnBox(add,x-30,-34,30,68,0,90,day?[180,170,150]:[52,50,48],null);add([[x+.5,-20,20],[x+.5,20,20],[x+.5,20,80],[x+.5,-20,80]],[200,160,70],{mural:1})}
  /* light towers */
- const lt=[];if(!f('dome'))for(const a of[Math.PI*.25,Math.PI*.75,Math.PI*1.25,Math.PI*1.75]){const sd=vnSide(a),dd=(top[sd+'d']||lowD(sd)||8)+5,[x,y]=vnRing(a,VN_A+dd,VN_B+dd),H=(Math.max(top.L||0,top.R||0,10))+(hs?18:30);
+ const lt=[];if(!f('dome')&&!f('retract')&&!f('canopy'))for(const a of[Math.PI*.25,Math.PI*.75,Math.PI*1.25,Math.PI*1.75]){const sd=vnSide(a),dd=(top[sd+'d']||lowD(sd)||8)+5,[x,y]=vnRing(a,VN_A+dd,VN_B+dd),H=(Math.max(top.L||0,top.R||0,10))+(hs?18:30);
   add([[x-.8,y,0],[x+.8,y,0],[x+.8,y,H],[x-.8,y,H]],[70,72,80]);const nx=-x,ny=-y,l=Math.hypot(nx,ny),px=-ny/l*7,py=nx/l*7;add([[x-px,y-py,H],[x+px,y+py,H],[x+px,y+py,H+6],[x-px,y-py,H+6]],day?[210,212,220]:[255,250,225],{glow:1});lt.push([x,y,H+3])}
  /* shading: fixed light from above and to the side */
  const Lv=[.35,-.45,.82],ln=Math.hypot(...Lv);
@@ -119,20 +132,20 @@ function vnBox(add,x,y,w,d,z0,z1,col,win){const c=[[x,y],[x+w,y],[x+w,y+d],[x,y+
 
 /* ---------- the viewer ---------- */
 let VNV=null;
-function vnFacts(v){const o=[];const r=v.real&&v.t.stage==='col'?vnRank(v.id):0;
- o.push(['Seats',v.cap.toLocaleString('en-US')]);o.push(['Opened',String(v.open)]);if(r)o.push(['Size rank',`${r}${['th','st','nd','rd'][(r%100>10&&r%100<14)?0:Math.min(r%10,4)%4]||'th'} in college football`]);
- const W={hill:'A grass hill beyond the end zone where fans sit',rockm:'A giant white M made of rocks on the hill',mtn:'Mountains rise behind the stands',water:'Water just past the stadium',city:'The skyline is right there',peri:v.id==='ill'?'Its famous colonnades':'The famous peristyle arches and the torch',mural:'A giant mural watches over the end zone',rotunda:'The rotunda at the open end',check:'Checkerboard end zones',blue:'The blue turf',trees:'Tucked into the trees',dome:'A domed roof keeps the weather out',track:'A running track around the field'};
+function vnFacts(v){const o=[];const r=v.real&&v.t.stage!=='hs'?vnRank(v.id):0;
+ o.push(['Seats',v.cap.toLocaleString('en-US')]);o.push(['Opened',String(v.open)]);if(r)o.push(['Size rank',`${r}${['th','st','nd','rd'][(r%100>10&&r%100<14)?0:Math.min(r%10,4)%4]||'th'} in ${v.t.stage==='pro'?'the NFL':'college football'}`]);
+ const W={hill:'A grass hill beyond the end zone where fans sit',rockm:'A giant white M made of rocks on the hill',mtn:'Mountains rise behind the stands',water:'Water just past the stadium',city:'The skyline is right there',retract:'A retractable roof',canopy:'A see-through roof over the whole stadium',lighthouse:'The lighthouse beyond the end zone',peri:v.id==='ill'||v.id==='chi'?'Its famous colonnades':'The famous peristyle arches and the torch',mural:'A giant mural watches over the end zone',rotunda:'The rotunda at the open end',check:'Checkerboard end zones',blue:'The blue turf',trees:'Tucked into the trees',dome:'A domed roof keeps the weather out',track:'A running track around the field'};
  const L=v.f.map(k=>W[k]||(k.startsWith('roof:')?'Canopy roofs over the top rows':'')).filter(Boolean);
  if(v.up.length)L.push(v.up.length===4?'Upper decks all the way around':'Upper deck on '+(v.up.length===1?'one side':v.up.length+' sides'));
  if(v.shape==='h')L.push('A horseshoe, open at one end');
  return{o,L}}
 function vnOpen(id){const v=vnOf(id);if(!v)return;Snd.play('crowd');if(VNV)VNV.close();
  const el=document.createElement('div');el.className='vnu';el.setAttribute('role','dialog');el.setAttribute('aria-label',v.name);
- const cols=Object.entries(COLLEGE_RAW).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(r=>`<option value="${r[0]}" ${r[0]===id?'selected':''}>${esc(r[1])} · ${esc(VEN[r[0]]?VEN[r[0]][0]:'')}</option>`).join('')}</optgroup>`).join('');
+ const cols=Object.entries(v.t.stage==='pro'?PRO_RAW:COLLEGE_RAW).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(r=>`<option value="${r[0]}" ${r[0]===id?'selected':''}>${esc(v.t.stage==='pro'?r[1]+' '+r[2]:r[1])} · ${esc(VEN[r[0]]?VEN[r[0]][0]:'')}</option>`).join('')}</optgroup>`).join('');
  const F=vnFacts(v),t=v.t;
  el.innerHTML=`<canvas></canvas><div class="vnh" style="--tp:${t.p}"><p class="vnk">${helmet(t,26)}<span>${esc(t.name)}</span></p><h2>${esc(v.name)}</h2>${v.nick?`<p class="vnn">${esc(v.nick)}</p>`:''}<div class="vnf">${F.o.map(([a,b])=>`<span><small>${a}</small><b>${esc(b)}</b></span>`).join('')}</div>${F.L.length?`<ul>${F.L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
  <button class="vnx" aria-label="Close">✕</button>
- <div class="vnb"><div class="vnc"><button data-cam="blimp">Blimp</button><button data-cam="side">50-yard line</button><button data-cam="end">End zone</button><button data-cam="field">Field level</button></div><div class="vnc"><button data-tog="spin" aria-pressed="true">Spin</button><button data-tog="day" aria-pressed="false">Day game</button></div>${t.stage==='col'||VEN[id]?`<label class="vnsel"><span>Visit another stadium</span><select>${cols}</select></label>`:''}</div><p class="vnhint">Drag to look around. Scroll or pinch to zoom.</p>`;
+ <div class="vnb"><div class="vnc"><button data-cam="blimp">Blimp</button><button data-cam="side">50-yard line</button><button data-cam="end">End zone</button><button data-cam="field">Field level</button></div><div class="vnc"><button data-tog="spin" aria-pressed="true">Spin</button><button data-tog="day" aria-pressed="false">Day game</button></div>${t.stage!=='hs'?`<label class="vnsel"><span>Visit another stadium</span><select>${cols}</select></label>`:''}</div><p class="vnhint">Drag to look around. Scroll or pinch to zoom.</p>`;
  document.body.append(el);
  const cv=el.querySelector('canvas'),cx=cv.getContext('2d');let day=false,spin=!calmMotion(),G=vnBuild(v,day);
  const cam={yaw:-.75,pitch:.5,dist:330},goal=null;let tgt=null,raf=0,last=performance.now(),drag=null,pts=new Map(),pinch=0;
