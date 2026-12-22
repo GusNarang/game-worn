@@ -34,7 +34,10 @@ function newSeason(){const st=S.stage,W=[];
  const ids=st==='hs'?HS_IDS:st==='col'?COL_IDS:PRO_IDS,rec={};ids.forEach(i=>rec[i]=[0,0,0,0,0,0]);
  S.sea={wk:0,weeks:W,rec,post:null,stats:{},games:[],grades:[],offerWk:[]};if(st==='hs')S.sea.state=drawState();S.act=0;S.done=[];S.off=null;if(S.mode!=='coach')lifeSeason();setRole();wx()}
 const maxAct=()=>(S.gpa<2&&S.stage!=='pro'?2:3)+(S.own.includes('jet')?1:0);
-function setRole(){const need=S.mode!=='coach'&&S.comp&&S.rosT===S.team?S.comp.o:S.stage==='hs'?49:S.stage==='col'?57+(rat(S.team)-55)*.28-(S.year-1)*1.5:75+(rat(S.team)-70)*.18-Math.min(4,S.year-1);const o=S.role;S.role=ovr()+(S.coach-50)*.08>=need?'Starter':'Rotation';return o&&o!==S.role?S.role:null}
+function setRole(){const o=S.role;if(S.mode!=='coach'&&!S.retired){if(!S.dc||S.rosT!==S.team)setComp();const r=dRank(),k=slots();S.role=r<=k?'Starter':r<=k+1?'Rotation':'Bench';linkComp()}else{const need=S.stage==='hs'?49:S.stage==='col'?57+(rat(S.team)-55)*.28-(S.year-1)*1.5:75+(rat(S.team)-70)*.18-Math.min(4,S.year-1);S.role=ovr()+(S.coach-50)*.08>=need?'Starter':'Rotation'}return o&&o!==S.role?S.role:null}
+/* depth chart moves, for the news feed and the toast */
+function roleNews(r,o){const t=team(S.team).name,c=compP().n,p=POS[S.pos].n.toLowerCase();return r==='Starter'?S.name+' wins a starting '+p+' job at '+t+'.':r==='Rotation'?(o==='Starter'?c+' takes the starting job from '+S.name+' at '+t+'.':S.name+' moves up into the '+p+' rotation at '+t+'.'):S.stage==='pro'?c+' moves ahead of '+S.name+', who will be inactive on game day for the '+t+'.':S.name+' falls to the scout team at '+t+'. '+c+' moves ahead.'}
+const roleToast=(r,o)=>r==='Starter'?'You won a starting job.':r==='Rotation'?(o==='Starter'?'You lost the starting job. You’re in the rotation now.':'You moved up into the rotation.'):S.stage==='pro'?'You’ll be inactive on game day.':'You’ve been moved to the scout team.';
 function wx(){S.wx=Math.random()<.13?'rain':S.sea.wk>7&&Math.random()<.2||S.sea.post&&S.stage!=='col'&&Math.random()<.3?'snow':'clear'}
 /* ---- results of games the player is not in ---- */
 function simGame(h,a,neu){const st=TEAMS[h].stage,m=(rat(h)-rat(a))*(st==='pro'?.42:.62)+(neu?0:2.2)+gs()*(st==='pro'?10.5:12),tot=cl(47+gs()*11,17,88);let x=Math.max(0,Math.round((tot+m)/2)),y=Math.max(0,Math.round((tot-m)/2));const fix=v=>v===1?0:v===2?3:v===4||v===5?6:v===8?7:v===11?10:v;x=fix(x);y=fix(y);if(x===y)m>0?x+=3:y+=3;return[x,y]}
@@ -73,7 +76,7 @@ function closeWeek(mine){const s=S.sea,p=s.post;s.last=[];if(p){const res=p.pair
 const alive=()=>{const p=S.sea.post;return p.pairs.some(g=>g.includes(S.team))||(p.bye||[]).includes(S.team)||(S.stage==='col'&&p.r===0&&(S.sea.rec[S.team][0]>=6))};
 function simOutPost(){const p=S.sea.post;let n=0;while(!p.champ&&n++<9){advPost(p.pairs.map(g=>[...g,...simGame(g[0],g[1],1)]))}S.sea.over=1}
 function weekly(){S.act=0;S.done=[];if(S.inj>0)S.inj=Math.max(0,S.inj-(S.own.includes('chef')?2:1));S.mor=cl(S.mor+2,10,99);if(S.own.includes('chain'))S.fame+=.25;
- if(S.stage==='pro'&&S.con&&!S.sea.post)S.cash+=S.con.sal*1e6/17*.55;if(S.stage==='col')S.cash+=Math.round(S.fame*55);S.deals.forEach(d=>{S.cash+=d.pay;d.wk--});S.deals=S.deals.filter(d=>d.wk>0);S.fame=cl(S.fame,0,100);lifeWeek();const r=setRole();if(r){const c=compP().n;feed('Depth Chart Daily',r==='Starter'?S.name+' beats out '+c+' and takes over as the starter at '+team(S.team).name+'.':c+' takes the starting job back from '+S.name+'.')};wx()}
+ if(S.stage==='pro'&&S.con&&!S.sea.post)S.cash+=S.con.sal*1e6/17*.55;if(S.stage==='col')S.cash+=Math.round(S.fame*55);S.deals.forEach(d=>{S.cash+=d.pay;d.wk--});S.deals=S.deals.filter(d=>d.wk>0);S.fame=cl(S.fame,0,100);lifeWeek();const o0=S.role,r=setRole();if(r&&S.mode!=='coach')feed('Depth Chart Daily',roleNews(r,o0));wx()}
 
 /* ---- recruiting ---- */
 const avgG=()=>S.sea.grades.length?S.sea.grades.reduce((a,b)=>a+b,0)/S.sea.grades.length:60;
