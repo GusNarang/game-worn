@@ -17,7 +17,9 @@ function noise(){if(noiseC)return noiseC;noiseC=document.createElement('canvas')
 const pick=(r,o)=>{let t=0;for(const k in o)t+=o[k];let x=r()*t;for(const k in o){x-=o[k];if(x<=0)return k}return Object.keys(o)[0]};
 
 /* everything about a face, decided up front from the seed */
-function traits(seed,o){const r=rng(hashS(seed)),R=(a,b)=>a+r()*(b-a);const age=o.age||R(17,30),old=Math.max(0,(age-38)/28);
+/* your own chosen look wins over what the seed picked */
+function traits(seed,o){const f=traits0(seed,o),L=o.look;if(L){if(L.tone!=null){f.tone=L.tone;f.sk=SKIN[L.tone].slice()}if(L.hs)f.hs=L.hs;if(L.hc)f.hc=HAIR[L.hc];if(L.beard)f.beard=L.beard;if(L.iris)f.iris=IRIS[L.iris];if(L.eb!=null)f.eyeBlack=!!L.eb;if(L.gl!=null)f.glasses=!!L.gl}return f}
+function traits0(seed,o){const r=rng(hashS(seed)),R=(a,b)=>a+r()*(b-a);const age=o.age||R(17,30),old=Math.max(0,(age-38)/28);
  const tone=o.tone!=null?o.tone:Math.floor(r()*SKIN.length),sk=mix(SKIN[tone],[r()*255,r()*190,r()*150],.05);
  const tex=tone>=5?pick(r,{coily:.9,wavy:.1}):tone>=4?pick(r,{coily:.7,wavy:.3}):tone>=3?pick(r,{coily:.25,wavy:.45,straight:.3}):pick(r,{wavy:.4,straight:.6});
  let hc=tone>=4?pick(r,{black:.8,dkbrown:.2}):tone>=2?pick(r,{black:.4,dkbrown:.45,brown:.15}):pick(r,{dkbrown:.3,brown:.3,ltbrown:.18,blond:.15,red:.07});
@@ -140,15 +142,18 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=document.createElement
  return cv}
 const paint=(seed,o)=>paintC(seed,o).toDataURL('image/jpeg',.88);window._paintC=(s,o)=>paintC(s,o);
 
-const keyOf=(seed,o)=>seed+'|'+(o.p||'')+(o.coach?'c':'')+Math.round(o.age||0),ids=new Map(),queue=new Map();let busyQ=0;
+const keyOf=(seed,o)=>seed+'|'+(o.p||'')+(o.coach?'c':'')+Math.round(o.age||0)+(o.look?JSON.stringify(o.look):''),ids=new Map(),queue=new Map();let busyQ=0;
 window.faceURL=(seed,o={})=>{const k=keyOf(seed,o);let u=cache.get(k);if(!u){u=paint(seed,o);cache.set(k,u)}return u};
 /* a face that is not painted yet gets a blank tile now; a few are painted per frame and swapped in */
 function later(seed,o){const k=keyOf(seed,o);if(cache.get(k))return{u:cache.get(k)};if(!ids.has(k))ids.set(k,ids.size+1);const id=ids.get(k);queue.set(k,[seed,o,id]);if(!busyQ){busyQ=1;setTimeout(run,0)}return{u:'',id}}
 function run(){const t0=performance.now();for(const[k,[seed,o,id]]of queue){queue.delete(k);const cv=paintC(seed,o);cv.toBlob(b=>{const u=URL.createObjectURL(b);cache.set(k,u);document.querySelectorAll('image[data-fk="'+id+'"]').forEach(e=>{e.setAttribute('href',u);e.removeAttribute('data-fk')})},'image/jpeg',.88);cache.set(k,cache.get(k)||null);if(performance.now()-t0>14)break}if(queue.size)setTimeout(run,8);else busyQ=0}
 let fid=0;
+/* who each face belongs to, so a click can open their profile */
+const REG=new Map();let rid=0;const reg=(t,n,who)=>{if(REG.size>4000)REG.clear();REG.set(++rid,{t,n,who:who||{n:t.name}});return rid};
+window.FACE={REG,SKIN,HAIR,IRIS,rnd:sd=>rng(hashS(sd)),url:(seed,o)=>faceURL(seed,o),meSeed:()=>S.name+'|me'+(S.look&&S.look.v||'')};
 /* who: a player {n,i,a,y}, a coach {n,age,k}, or {me:1}. tag: the badge text, normally the jersey number */
-window.faceSVG=(t,n,w=46,who)=>{const me=who&&who.me,nm=me?S.name:who&&who.n||(t.name+'#'+n),seed=nm+'|'+(me?'me':who&&who.i||''),coach=!!(who&&who.k),st=t.stage,
+window.faceSVG=(t,n,w=46,who)=>{const me=who&&who.me,nm=me?S.name:who&&who.n||(t.name+'#'+n),seed=nm+'|'+(me?'me'+(S.look&&S.look.v||''):who&&who.i||''),coach=!!(who&&who.k),st=t.stage,
   age=coach?who.age:who&&who.a?who.a:me&&S.age?S.age:st==='hs'?16:st==='col'?20:26,tag=coach?who.k.toUpperCase():(n||n===0)?String(n):'',id='fc'+(++fid),
-  fg=typeof con==='function'&&con(t.p,'#ffffff')>2.6?'#fff':'#111318',L=later(seed,{p:t.p,s:t.s,age,coach,tone:me&&S.tone!=null?S.tone:null});
- const vw=tag?60:48;return`<svg class="jr fc" width="${w}" height="${Math.round(w*48/vw)}" viewBox="0 0 ${vw} 48" aria-hidden="true"><defs><clipPath id="${id}"><rect width="48" height="48" rx="7"/></clipPath></defs><rect width="48" height="48" rx="7" fill="${t.p}" opacity=".55"/><image href="${L.u}" ${L.id?`data-fk="${L.id}"`:''} width="48" height="48" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><rect width="47" height="47" x=".5" y=".5" rx="6.5" fill="none" stroke="rgba(255,255,255,.18)"/>${tag?`<rect x="43" y="22" width="16.5" height="24" rx="3.5" fill="${t.p}" stroke="${t.s}" stroke-width="1.4"/><text x="51.25" y="${tag.length>2?37.5:38.5}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="${tag.length>2?8:tag.length>1?11:13}" fill="${fg}">${tag}</text>`:''}</svg>`};
+  fg=typeof con==='function'&&con(t.p,'#ffffff')>2.6?'#fff':'#111318',L=later(seed,{p:t.p,s:t.s,age,coach,look:me&&S.look||null}),pf=reg(t,n,who);
+ const vw=tag?60:48;return`<svg class="jr fc" data-pf="${pf}" width="${w}" height="${Math.round(w*48/vw)}" viewBox="0 0 ${vw} 48" aria-hidden="true"><defs><clipPath id="${id}"><rect width="48" height="48" rx="7"/></clipPath></defs><rect width="48" height="48" rx="7" fill="${t.p}" opacity=".55"/><image href="${L.u}" ${L.id?`data-fk="${L.id}"`:''} width="48" height="48" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><rect width="47" height="47" x=".5" y=".5" rx="6.5" fill="none" stroke="rgba(255,255,255,.18)"/>${tag?`<rect x="43" y="22" width="16.5" height="24" rx="3.5" fill="${t.p}" stroke="${t.s}" stroke-width="1.4"/><text x="51.25" y="${tag.length>2?37.5:38.5}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="${tag.length>2?8:tag.length>1?11:13}" fill="${fg}">${tag}</text>`:''}</svg>`};
 })();

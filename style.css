@@ -164,3 +164,23 @@ body.m-title:after{background:radial-gradient(120% 90% at 50% 30%,transparent 45
 .list.fac>div{align-items:center;gap:14px}
 .sec.warn{box-shadow:inset 4px 0 0 var(--r);padding-left:20px}
 .sec.warn h2{color:var(--r)}
+/* people: profiles and the player editor */
+svg.fc[data-pf]{cursor:pointer;transition:transform .15s}
+svg.fc[data-pf]:hover{transform:scale(1.06)}
+.dlg:has(.bio),.dlg.lk{width:min(720px,94vw);max-width:min(720px,94vw);max-height:92vh;overflow:auto}
+.bioh{display:flex;gap:18px;align-items:center;margin-bottom:14px}
+.bioh>div{display:grid;gap:3px}.bioh b{font:800 26px/1 var(--d);text-transform:uppercase}.bioh span{opacity:.75}
+.bio h3{font:800 15px/1 var(--d);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px;opacity:.85}
+.bio_g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bio_g>div{display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:rgba(127,127,127,.12)}
+.bio_g span{font-size:12.5px;opacity:.7;text-transform:uppercase;letter-spacing:.04em}.bio_g b{font-weight:600}
+.bio_l{margin:0;padding-left:18px;display:grid;gap:5px;line-height:1.4}.bio_s{line-height:1.45}
+.lk_w{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+.lk_p{display:grid;gap:10px;position:sticky;top:0}.lk_p img{width:200px;height:200px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lk_f{display:grid;gap:8px}.lk_f label,.lk_f .lab{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;opacity:.75;margin-top:4px}
+.lk_f input,.lk_f select{width:100%}
+.lk_c{display:flex;flex-wrap:wrap;gap:6px}
+.lk_c button{padding:7px 11px;border-radius:999px;border:1.5px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:600 14px/1 var(--b,inherit);cursor:pointer}
+.lk_c button[aria-pressed=true]{background:var(--r);border-color:var(--r);color:#fff}
+.lk_sk button{width:30px;height:30px;padding:0;border-radius:50%}.lk_sk button[aria-pressed=true]{outline:3px solid var(--r);outline-offset:2px;background-clip:padding-box}
+@media(max-width:640px){.lk_w{grid-template-columns:1fr}.lk_p{position:static;justify-items:center}}
