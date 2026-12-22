@@ -190,14 +190,14 @@ OFF.prochoice=async function(){if(S.con&&S.con.yrs>1&&S.role&&S.role!=='Starter'
 /* ================= career card ================= */
 async function careerCard(){toast('Printing your card');const url=await cardURL();const nm=(S.mode==='coach'?S.hc.name:S.name).replace(/[^a-z0-9]+/gi,'-').toLowerCase();
  modal.innerHTML=`<div class="dlg cc" role="dialog" aria-modal="true" aria-label="Your career card"><h2>Your career card</h2><img src="${url}" alt="Career card for ${esc(S.mode==='coach'?S.hc.name:S.name)}"><div class="opts"><button class="hot" id="ccS"><span>Save the image</span></button><button id="ccX"><span>Close</span></button></div></div>`;
- modal.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ccS'){const a=document.createElement('a');a.href=url;a.download=nm+'-game-worn.png';document.body.appendChild(a);a.click();a.remove()}else if(b.id==='ccX'){modal.innerHTML='';modal.onclick=null}}}
+ modal.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='ccS'){const a=document.createElement('a');a.href=url;a.download=nm+'-fourth-and-forever.png';document.body.appendChild(a);a.click();a.remove()}else if(b.id==='ccX'){modal.innerHTML='';modal.onclick=null}}}
 async function cardURL(){const W=1080,H_=1440,cv=document.createElement('canvas');cv.width=W;cv.height=H_;const x=cv.getContext('2d'),t=team(S.team),cm=S.mode==='coach',P=t.p,Sc=t.s;
  try{await document.fonts.load('800 100px "Barlow Condensed"');await document.fonts.load('600 30px "Barlow"')}catch(e){}
  let g=x.createLinearGradient(0,0,W,H_);g.addColorStop(0,mixH(P,'#ffffff',.12));g.addColorStop(.55,P);g.addColorStop(1,mixH(P,'#000000',.55));x.fillStyle=g;x.fillRect(0,0,W,H_);
  x.save();x.globalAlpha=.12;x.fillStyle=Sc;for(let i=-H_;i<W;i+=90){x.beginPath();x.moveTo(i,0);x.lineTo(i+34,0);x.lineTo(i+34+H_,H_);x.lineTo(i+H_,H_);x.fill()}x.restore();
  x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,96);x.fillStyle=Sc;x.fillRect(0,96,W,8);
  const F=(w,s,f='Barlow Condensed')=>x.font=`${w} ${s}px "${f}", sans-serif`;
- x.fillStyle='#fff';F(800,46);x.textBaseline='middle';x.fillText('GAME WORN',54,50);x.textAlign='right';F(600,30,'Barlow');x.fillText((cm?'Head coach':LV[S.stage]+' '+POS[S.pos].n.toLowerCase())+', '+S.season,W-54,50);x.textAlign='left';
+ x.fillStyle='#fff';F(800,46);x.textBaseline='middle';x.fillText('FOURTH & FOREVER',54,50);x.textAlign='right';F(600,30,'Barlow');x.fillText((cm?'Head coach':LV[S.stage]+' '+POS[S.pos].n.toLowerCase())+', '+S.season,W-54,50);x.textAlign='left';
  const im=new Image();im.src=meFace();try{await im.decode()}catch(e){}
  const fx=54,fy=150,fs=540;x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=40;x.shadowOffsetY=16;x.fillStyle=Sc;x.beginPath();x.roundRect(fx-10,fy-10,fs+20,fs+20,34);x.fill();x.restore();
  x.save();x.beginPath();x.roundRect(fx,fy,fs,fs,26);x.clip();x.drawImage(im,fx,fy,fs,fs);x.restore();
