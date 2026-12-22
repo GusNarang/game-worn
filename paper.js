@@ -7,7 +7,7 @@ const LadvPostN=advPost;
 advPost=function(res){try{const g=res.find(q=>q[0]===S.team||q[1]===S.team);npHome=g?(S.stage==='hs'||S.stage==='col'&&!S.sea.post.r?g[0]===S.team:null):null}catch(e){}return LadvPostN(res)};
 const LnewsGame=newsGame;
 newsGame=function(me,o,us,them,post){const top=S&&S.papers&&S.papers[0]&&S.papers[0].id;LnewsGame(me,o,us,them,post);
- try{const p=S.papers&&S.papers[0];if(!p||p.id===top)return;p.o=o;p.us=us;p.them=them;p.home=npHome;p.post=!!post;p.fin=!!(post&&post.fin);p.cm=isCo();p.pos=S.pos;p.nm=S.name;
+ try{const p=S.papers&&S.papers[0];if(!p||p.id===top)return;p.o=o;p.us=us;p.them=them;p.home=npHome;p.post=!!post;p.fin=!!(post&&post.fin);p.cm=isCo();p.pos=S.pos;p.nm=S.name;p.fg=typeof isF==='function'&&isF()?1:0;
   const g=!p.cm&&S.sea.games.length?S.sea.games[S.sea.games.length-1]:null;if(g&&g.opp===o&&g.us===us){p.gr=g.gr;p.sl=g.gr!=null?statLine(g.st):''}
   const r=S.sea.rec[me];if(r&&!post)p.rec=[r[0],r[1],r[4]||0,r[5]||0];
   const cf=TEAMS[me].conf,ids=Object.keys(S.sea.rec).filter(i=>TEAMS[i]&&TEAMS[i].conf===cf);
@@ -60,11 +60,13 @@ function npStory(p){npFacts(p);const t=TEAMS[p.t]||team(S.team),ot=TEAMS[p.o],st
  const big=a.plays.filter(v=>v>=6).length,sf=a.plays.filter(v=>v===2).length,fg=a.plays.filter(v=>v===3).length;
  flow+=` The ${nk} scored ${npW(big)} touchdown${big===1?'':'s'}${fg?` and kicked ${npW(fg)} field goal${fg>1?'s':''}`:''}${sf?' and picked up a safety':''}.`;P.push(flow);
  /* you */
+ const _g0=P.length;
  if(!p.cm&&!old&&p.nm){const gr=p.gr;if(gr==null)P.push(`${pl} didn’t see the field. ${npPick(p,'dnp',[`He spent the night on the sideline with a headset he wasn’t plugged into, watching and waiting.`,`He’s still working his way up the depth chart, and the coaches say he’s closer than people think.`,`“He’ll get his chance,” ${lastN(hc)} said. “He practices like a guy who knows it.”`])}`);
   else if(gr>=75)P.push(`${pl} was the story. ${p.sl?`He finished with ${p.sl}, `:''}${npPick(p,'star',[`and he made the kind of plays that get a crowd out of its seats.`,`and the ${onk} spent the whole night trying to figure out where he was.`,`and by the fourth quarter the opposing sideline was pointing at him before every snap.`])}${p.mu&&p.mu[0]?` He was matched up against ${p.mu[0]} most of the night and won that battle clearly.`:''}`);
   else if(gr>=55)P.push(`${pl} put together a solid game${p.sl?`: ${p.sl}`:''}. ${npPick(p,'mid',[`Not flashy, but the coaches will like what they see on film.`,`He had a couple of plays he’ll want back and a couple he’ll remember.`,`It was the kind of steady night that keeps a player on the field.`])}${p.mu&&p.mu[0]?` ${p.mu[0]}, the ${onC} ${npPos(p.mu[1])}, made him earn everything.`:''}`);
   else P.push(`It was a quiet night for ${pl}${p.sl?`: ${p.sl}`:''}. ${p.mu&&p.mu[0]?`${p.mu[0]}, the ${onC} ${npPos(p.mu[1])}, had his number for most of the game. `:''}${npPick(p,'low',[`He’ll see this one on film Monday, and he won’t like all of it.`,`He’s had better nights, and he knows it.`,`The good news: there’s another game next week.`])}`)}
  else if(p.cm)P.push(`Coach ${lastN(coachMe)}’s game plan ${won?npPick(p,'cp',['worked the way it was drawn up','had '+onk+' guessing all night','took away what '+onk+' does best']):npPick(p,'cp',['never found a rhythm','left too many points on the field','couldn’t solve what '+onk+' threw at it'])}. ${S.cr?`He’s now ${S.cr[0]}-${S.cr[1]} as a head coach.`:''}`);
+ if(p.fg&&!p.cm&&P.length>_g0)P[_g0]=npG(P[_g0]);
  /* the extras newsGame wrote (rivalry, family, coaching tree) */
  const ex=String(p.b||'').replace(/“[^”]*”\s*$/,'').split(/(?<=\.)\s+/).filter(s=>s&&old&&!p.cm||s&&!/^(A quiet night|.* was the best player|.* finished with|.* didn’t play|Coach .* is \d)/.test(s));
  if(ex.length)P.push(ex.join(' '));
@@ -100,7 +102,7 @@ function paperHTML(p){npFacts(p);if(p.us==null||isNaN(p.us))return npFeature(p);
 
 /* ---- feature stories: records, milestones, anything that isn't one game ---- */
 function npFeature(p){let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||team(S.team),st=p.st||t.stage||'hs',pro=st==='pro',nm=String(p.cap||'').replace(/ after the game\.$/,'').replace(/\.$/,'')||S.name,ln=lastN(nm),cm=/^Coach /.test(p.b||'');
- const fix=x=>(pro?String(x).replace(/school record/gi,'franchise record'):String(x)).replace(/It lasted (\d+) games against [^.]*\./,'He broke it in game $1 of the season.');
+ const fix=x=>(p.fg?npG:String)(pro?String(x).replace(/school record/gi,'franchise record'):String(x)).replace(/It lasted (\d+) games against [^.]*\./,'He broke it in game $1 of the season.');
  const h=fix(p.h),d=fix(p.d),rec=/record/i.test(h+' '+d),hist=/^History$/.test(p.h);
  const P=[];
  P.push(`${(t.city||t.name).toUpperCase()} — ${rec?(hist?`Nobody has ever done what ${nm} just did.`:`Add ${nm} to the record book.`):`${nm} is the talk of ${t.city||t.name} this week.`} ${d}.`);
@@ -109,7 +111,7 @@ function npFeature(p){let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||
  if(cur){const r=S.sea.rec[p.t];P.push(`It came in a ${r[0]>r[1]?'winning':r[0]<r[1]?'tough':'up-and-down'} season for the ${t.nick}, who are ${r[0]}-${r[1]}${S.sea.post?' and playing in the postseason':''}.`)}
  P.push(`“${npQ(npPick(p,'fq',rec?['I didn’t even know until the guys told me on the sideline. That one belongs to the whole line.','You don’t play for records. But I’ll be honest, that one feels good.','My dad is going to frame this page. I’m sure of it.','The guys I’m passing are legends here. I don’t take that lightly.']:['It’s a team game. I just try to do my part.','We’re not done yet.']))}” said ${ln}.`);
  const hc=FN2[pgH(p.t+'|'+p.s+'f')%FN2.length]+' '+LN2[pgH(p.t+'|'+p.s+'l')%LN2.length];
- if(!cm)P.push(`“${npQ(npPick(p,'fc',['You coach a long time to see a player like that. Every day he shows up and does the work.','He earned every bit of it. Nobody outworks him.','We knew it was coming. It was just a matter of when.']))}” said head coach ${hc}.`);
+ if(!cm)P.push(`“${npQ(npPick(p,'fc',['You coach a long time to see a player like that. Every day '+(p.fg?'she':'he')+' shows up and does the work.',(p.fg?'She':'He')+' earned every bit of it. Nobody outworks '+(p.fg?'her':'him')+'.','We knew it was coming. It was just a matter of when.']))}” said head coach ${hc}.`);
  P.push(npPick(p,'fe',[`The ball from the record play is headed for the trophy case.`,`Teammates mobbed ${ln} on the sideline after the announcement.`,`The public address announcer read the news to a standing ovation.`]));
  const ss=cur&&!cm&&S.sea.stats&&FIELDS[S.pos]?FIELDS[S.pos].filter(f=>S.sea.stats[f[0]]!=null).slice(0,6):[];
  const side=ss.length?`<aside class="npside"><div class="npx"><h4>${esc(ln)}’s season</h4><table class="npst">${ss.map(f=>`<tr><td>${esc(f[1])}</td><td>${esc(String(statV(S.sea.stats,f[0])))}</td></tr>`).join('')}</table></div><div class="npx"><h4>${esc(t.nick)}</h4><table class="npst"><tr><td>Record</td><td>${S.sea.rec[p.t][0]}-${S.sea.rec[p.t][1]}</td></tr><tr><td>Points for</td><td>${S.sea.rec[p.t][2]}</td></tr><tr><td>Points against</td><td>${S.sea.rec[p.t][3]}</td></tr></table></div></aside>`:'';
@@ -117,3 +119,7 @@ function npFeature(p){let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||
  <h3 class="np_h">${esc(h)}</h3><p class="np_d">${esc(d)}</p><p class="npby">By ${esc(npName(p,'rep'))}, staff writer</p>
  <div class="npg${side?'':' npg1'}"><div class="npmain"><figure>${img?`<img src="${img}" alt="">`:helmet(t,110)}<figcaption>${esc(nm)}.</figcaption></figure>${P.map((x,i)=>`<p${i?'':' class="npl"'}>${esc(fix(x))}</p>`).join('')}</div>${side}</div>
  <div class="npnotes"><h4>Notes from the press box</h4><ul>${npNotes(Object.assign({},p,{us:1,them:0})).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></article>`}
+
+/* a story about a daughter: she and her, not he and his */
+function npG(s){return String(s).replace(/\bHe\b/g,'She').replace(/\bhe\b/g,'she').replace(/\bHis\b/g,'Her').replace(/\bhis\b/g,'her').replace(/\bhimself\b/g,'herself').replace(/\bhim\b/g,'her').replace(/a guy who/g,'someone who')}
+const _npAP=addPaper;addPaper=function(){_npAP.apply(this,arguments);try{const p=S.papers&&S.papers[0];if(p&&p.fg==null)p.fg=isF()?1:0}catch(e){}};

@@ -735,3 +735,20 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 .sact .row .vngo{margin-top:0;padding:6px 12px 6px 9px}.sact .row .vngo svg{width:22px;height:22px}.sact .row .vngo b{font-size:13.5px}
 .npg.npg1{grid-template-columns:1fr}
 .dch .rvtag{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#c8102e;color:#fff;padding:1px 6px;border-radius:4px;margin-right:6px}
+/* the family: your week, the edge, memories, kids */
+.lftb{margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.lftbh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.lftbh span{font-size:13px;opacity:.7}
+.lftr{display:grid;grid-template-columns:1fr 34px auto 34px;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07)}
+.lftr b{display:block;font-size:15px}.lftr small{display:block;font-size:12px;opacity:.65}
+.lftr button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;font-size:19px;line-height:1;cursor:pointer}
+.lftr button:disabled{opacity:.3;cursor:default}
+.lfdots{display:flex;gap:4px}.lfdots i{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.12)}.lfdots i.on{background:#f2c14e}
+.lfedge{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+.lfedge span{font-size:13px;opacity:.75}.lfedge b{font-family:"Barlow Condensed",sans-serif;font-size:22px}.lfedge b.up{color:#5fe39b}.lfedge b.dn{color:#ff7a7a}.lfedge small{flex-basis:100%;font-size:12px;opacity:.65}
+.lfg{margin-top:8px;font-size:13px;color:#9ad0ff}
+.lfmem{margin-top:10px;font-size:13px}.lfmem summary{cursor:pointer;opacity:.8}.lfmem ul{margin:8px 0 0;padding:0;list-style:none}.lfmem li{padding:4px 0;border-top:1px solid rgba(255,255,255,.07)}.lfmem li span{display:inline-block;min-width:44px;opacity:.55}
+.lfkid .lfm{margin-top:6px}.lfa.lfsm{margin-top:8px;width:100%;padding:8px 10px}.lfa.lfsm b{font-size:13px}.lfa.lfsm small{font-size:11px}
+.lfcost{margin-top:10px}
+.lkkids{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.lkkids button{flex:1 1 140px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;cursor:pointer}
+.lkkids button.on{border-color:#f2c14e;background:rgba(242,193,78,.12)}.lkkids b{display:block}.lkkids small{font-size:12px;opacity:.7}
+.lfkid .lfm{justify-self:stretch;width:100%}.lfkid .lfa.lfsm{justify-self:stretch}
