@@ -157,3 +157,10 @@ body.m-title:after{background:radial-gradient(120% 90% at 50% 30%,transparent 45
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* wide screens: the read sits beside the diagram instead of on top of it */
 @media(min-width:1100px){.cap{right:auto;left:max(22px,3vw);top:24px;width:calc(50vw - 330px);max-width:290px;justify-items:start;text-align:left;gap:6px}}
+/* program: coordinators, facilities, warnings */
+.stz .off{opacity:.25}
+.pr.co .end,.list.fac .end{display:grid;justify-items:end;gap:6px;white-space:normal}
+.pr.co small,.list.fac small{display:block;font-size:13.5px}
+.list.fac>div{align-items:center;gap:14px}
+.sec.warn{box-shadow:inset 4px 0 0 var(--r);padding-left:20px}
+.sec.warn h2{color:var(--r)}
