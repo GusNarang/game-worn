@@ -245,7 +245,7 @@ const aTitle=A=>A.lv?aSide(A.pos)+' coordinator':AROLE[A.pos];
 const hcNeed=i=>{const r=TEAMS[i].rat;return TEAMS[i].stage==='hs'?(r-50)*.5:TEAMS[i].stage==='col'?20+(r-58)*1.08:60+(r-70)*.85};
 const A_ALL=()=>[...HS_IDS,...COL_IDS,...PRO_IDS];
 /* jobs that will take your call: lv 0 position coach, 1 coordinator, 2 head coach */
-function aJobs(lv,rep,n,not){const ease=lv===0?22:lv===1?12:0,l=shuf(A_ALL().filter(i=>i!==not&&hcNeed(i)<=rep+ease&&hcNeed(i)>rep+ease-18)).slice(0,n);if(lv===2&&!l.length)l.push(...shuf(HS_IDS.filter(i=>i!==not)).sort((a,b)=>rat(a)-rat(b)).slice(0,1));return l.map(t=>({t,lv}))}
+function aJobs(lv,rep,n,not){const ease=lv===0?22:lv===1?12:0,l=n?shuf(A_ALL().filter(i=>i!==not&&hcNeed(i)<=rep+ease).sort((a,b)=>hcNeed(b)-hcNeed(a)+gs()*6).slice(0,Math.max(n*3,6))).slice(0,n):[];if(lv===2&&!l.length)l.push(...shuf(HS_IDS.filter(i=>i!==not)).sort((a,b)=>rat(a)-rat(b)).slice(0,1));return l.map(t=>({t,lv}))}
 lifeAfter=async function(){const P=S,sv=coachSave();if(sv&&!sv.ret&&await ask('You already coach','<p>Your coaching career at '+esc(TEAMS[sv.team].name)+' will be replaced.</p>',['Start this one instead','Go back']))return;
  const al=P.alma||{},rep=cl(9+P.hof*.6+P.fame*.1,10,74),l=[];const push=(t,w)=>{if(t&&TEAMS[t]&&!l.some(x=>x[0]===t))l.push([t,w])};
  push(al.hs,'Where it started');push(al.col,'Your college wants you back');aJobs(0,rep,6).forEach(j=>{if(l.length<4)push(j.t,'They saw you play')});
@@ -277,9 +277,9 @@ async function asstSeason(){const A=S.asst,tm=S.team,st=TEAMS[tm].stage,n=st==='
  A.res={t:tl,w,l,g,dr,tm,b:bodyT};
  /* who calls: a coordinator job after a year or two, head coach jobs once you run a side of the ball */
  A.off=[];const hot=(g-58)/25+A.yrs*.18+(champ?.4:0)+(A.focus==='net'?.25:0);
- if(A.lv===0&&Math.random()<cl(hot,.12,.92))A.off=aJobs(1,A.rep,RI(1,3),tm);
- if(A.lv===1&&(A.yrs>=1)&&Math.random()<cl(hot-.1,.1,.9))A.off=aJobs(2,A.rep,RI(1,3),tm);
- if(A.lv===1&&A.yrs>=4&&!A.off.length)A.off=aJobs(2,A.rep,1,tm);
+ const perf=(g-60)/6+(w-l)/3+(champ?3:0)+(A.focus==='net'?1:0),nO=cl(Math.round(perf/2+hot+R0(-.5,.8)),0,4);
+ if(A.lv===0)A.off=aJobs(1,A.rep,Math.max(nO,A.yrs>=3?1:0),tm);
+ else{const hc=A.yrs>=1?Math.max(nO-(g<62?1:0),A.yrs>=3?1:0):0;A.off=[...aJobs(2,A.rep,hc,tm),...(nO>hc||A.yrs<1&&nO?aJobs(1,A.rep+6,1,tm):[])]}
  if(Math.random()<.12){A.boss=newName();if(A.lv===1&&!A.off.some(o=>o.t===tm)&&g>=65)A.off.unshift({t:tm,lv:2})}
  S.season++;S.age++;drift();feed('Coaching Carousel',`${team(tm).name} went ${w}-${l}. ${S.name}’s ${A.lv?'side of the ball':'position group'} graded ${g}.`);Snd.play(champ?'td':'tap');save();asstHub();
  if(A.off.some(o=>o.lv===2))toast('A head coaching offer');else if(A.off.length)toast('A coordinator offer')}
