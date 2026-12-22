@@ -53,7 +53,7 @@ async function showBio(e){if(!e||!e.who)return;const{who,t,n}=e;if(who.me)return
 async function showMe(){const t=team(S.team);const i=await ask(S.name,`<div class="bioh">${jers(t,S.num,150,{me:1})}<div><b>${esc(t.name)}</b><span>${posName(S.pos)}</span></div></div>${bioHTML({me:1},t)}`,['Edit your player','Close']);if(i===0)editMe()}
 
 /* any face opens its profile; on the coach roster the row's own card shows it instead */
-document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('svg.fc[data-pf]');if(!f||f.closest('.dlg')||f.closest('[data-pl]'))return;const r=FACE.REG.get(+f.dataset.pf);if(!r)return;e.preventDefault();e.stopPropagation();Snd.play('tap');showBio(r)},true);
+document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('svg.fc[data-pf]');if(!f||f.closest('.dlg')||f.closest('[data-pl]'))return;const r=FACE.REG.get(+f.dataset.pf);if(!r)return;e.preventDefault();e.stopPropagation();Snd.play('tap');f.classList.remove('fcHit');void f.getBoundingClientRect();f.classList.add('fcHit');setTimeout(()=>{f.classList.remove('fcHit');showBio(r)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)},true);
 
 /* ---- edit your player ---- */
 const HS_STY=[['fade','Fade'],['buzz','Buzz'],['waves','Waves'],['crop','Crop'],['part','Side part'],['messy','Messy'],['slick','Slicked'],['hightop','High top'],['twists','Twists'],['locs','Locs'],['bald','Bald']];

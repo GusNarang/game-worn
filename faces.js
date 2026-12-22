@@ -269,14 +269,61 @@ window.faceURL=(seed,o={})=>{const k=keyOf(seed,o);let u=cache.get(k);if(!u){u=p
 function later(seed,o){const k=keyOf(seed,o);if(cache.get(k))return{u:cache.get(k)};if(!ids.has(k))ids.set(k,ids.size+1);const id=ids.get(k);queue.set(k,[seed,o,id]);if(!busyQ){busyQ=1;setTimeout(run,0)}return{u:'',id}}
 function run(){const t0=performance.now();for(const[k,[seed,o,id]]of queue){queue.delete(k);const cv=paintC(seed,o);cv.toBlob(b=>{const u=URL.createObjectURL(b);cache.set(k,u);document.querySelectorAll('image[data-fk="'+id+'"]').forEach(e=>{e.setAttribute('href',u);e.removeAttribute('data-fk')})},'image/jpeg',.9);cache.set(k,cache.get(k)||null);if(performance.now()-t0>14)break}if(queue.size)setTimeout(run,8);else busyQ=0}
 let fid=0;
+/* ---- life: where this face's eyes and mouth are, in tile units, so lids can blink and the mouth can talk ---- */
+const LIVE=new Map();
+function live(seed,o){const k=keyOf(seed,o);let v=LIVE.get(k);if(v)return v;if(LIVE.size>3000)LIVE.clear();
+ const f=traits(seed,o),q=rng(hashS(seed+'|live')),U=fx=>-2+K*(Z*fx+100*(1-Z))*52/SZ,D=l=>l*K*Z*52/SZ,sk=f.sk,c=100;
+ const lids=[-1,1].map(sd=>{const cx=U(c+sd*f.es),cy=U(f.ey-f.eh*.25),rx=D(f.ew*1.12),ry=D(f.eh*1.45),col=rgb(mul(sk,sd<0?.8:.62));
+  return '<g class="fcL'+(sd<0?' fcL0':'')+'" style="transform-origin:'+cx.toFixed(2)+'px '+(cy-ry).toFixed(2)+'px"><ellipse cx="'+cx.toFixed(2)+'" cy="'+cy.toFixed(2)+'" rx="'+rx.toFixed(2)+'" ry="'+ry.toFixed(2)+'" fill="'+col+'"/><path d="M'+(cx-rx).toFixed(2)+' '+cy.toFixed(2)+'Q'+cx.toFixed(2)+' '+(cy+ry*1.1).toFixed(2)+' '+(cx+rx).toFixed(2)+' '+cy.toFixed(2)+'" fill="none" stroke="rgba(20,12,10,.7)" stroke-width="'+(f.fem?.42:.3)+'" stroke-linecap="round"/></g>'}).join('');
+ const my=f.nl+10+f.ml,mx=U(c),mY=U(my-f.smile*.2-.2),mr=D(f.mw*.62),mh=D(f.ul+f.ll)*.62;
+ const mouth='<g class="fcM" style="transform-origin:'+mx.toFixed(2)+'px '+mY.toFixed(2)+'px"><ellipse cx="'+mx.toFixed(2)+'" cy="'+(mY+mh*.5).toFixed(2)+'" rx="'+mr.toFixed(2)+'" ry="'+mh.toFixed(2)+'" fill="rgba(42,14,16,.9)"/><ellipse cx="'+mx.toFixed(2)+'" cy="'+(mY+mh*.08).toFixed(2)+'" rx="'+(mr*.72).toFixed(2)+'" ry="'+(mh*.26).toFixed(2)+'" fill="rgba(236,228,218,.85)"/></g>';
+ const st='--bd:'+(3.8+q()*1.8).toFixed(2)+'s;--bdl:-'+(q()*5).toFixed(2)+'s;--bk:'+(3.4+q()*4).toFixed(2)+'s;--bkd:-'+(q()*7).toFixed(2)+'s;--tl:'+((q()<.5?-1:1)*(.4+q()*.7)).toFixed(2)+'deg';
+ v={svg:lids+mouth,st};LIVE.set(k,v);return v}
+if(!document.getElementById('fcCSS')){const css=document.createElement('style');css.id='fcCSS';css.textContent=`
+.jr.fc .fcA{transform-box:view-box;transform-origin:24px 46px;animation:fcBr var(--bd,4.6s) ease-in-out var(--bdl,0s) infinite}
+@keyframes fcBr{0%,100%{transform:translateY(0) rotate(0) scale(1)}35%{transform:translateY(-.35px) rotate(var(--tl,.6deg)) scale(1.012)}70%{transform:translateY(.1px) rotate(calc(var(--tl,.6deg) * -.4)) scale(1.004)}}
+.jr.fc .fcL{transform-box:view-box;transform:scaleY(0);animation:fcBl var(--bk,5s) linear var(--bkd,0s) infinite}
+@keyframes fcBl{0%,94%,100%{transform:scaleY(0)}96.2%{transform:scaleY(1)}98.4%{transform:scaleY(0)}}
+.jr.fc .fcM{transform-box:view-box;transform:scaleY(0)}
+.jr.fc{transition:transform .35s cubic-bezier(.2,1.5,.4,1),filter .3s}
+.jr.fc:hover{transform:translateY(-1px) scale(1.04);filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
+.jr.fc.fcHit{animation:fcPop .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fcPop{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-3deg)}70%{transform:scale(.97) rotate(1deg)}100%{transform:scale(1)}}
+.jr.fc.fcHit .fcL{animation:fcBl1 .3s ease-in-out}
+@keyframes fcBl1{0%,100%{transform:scaleY(0)}50%{transform:scaleY(1)}}
+.dlg .jr.fc.fcBig{animation:fcIn .7s cubic-bezier(.2,1.4,.4,1) both;transition:transform .18s ease-out;cursor:pointer;will-change:transform}
+@keyframes fcIn{0%{opacity:0;transform:scale(.55) rotate(-8deg)}60%{opacity:1}100%{opacity:1;transform:scale(1) rotate(0)}}
+.dlg .jr.fc.fcBig .fcA{animation-duration:3.6s}
+.jr.fc.fcNod .fcA{animation:fcNd .9s ease-in-out}
+@keyframes fcNd{0%,100%{transform:rotate(0) translateY(0)}20%{transform:rotate(.6deg) translateY(1.2px) scaleY(.985)}45%{transform:translateY(-.4px)}65%{transform:rotate(-.4deg) translateY(.9px) scaleY(.99)}}
+.jr.fc.fcShake .fcA{animation:fcSh .8s ease-in-out}
+@keyframes fcSh{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.4deg) translateX(-.6px)}45%{transform:rotate(2deg) translateX(.5px)}70%{transform:rotate(-1.2deg)}}
+.jr.fc.fcLaugh .fcA{animation:fcLa .9s ease-in-out}
+@keyframes fcLa{0%,100%{transform:translateY(0)}15%,45%,75%{transform:translateY(-1.1px) rotate(-.8deg) scale(1.02)}30%,60%,90%{transform:translateY(.3px) rotate(.4deg)}}
+.jr.fc.fcTalk .fcM{animation:fcTk .26s ease-in-out 5 alternate}
+@keyframes fcTk{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+.jr.fc.fcGrin .fcM{animation:fcGr 1.1s ease-in-out}
+@keyframes fcGr{0%,100%{transform:scaleY(0)}20%,80%{transform:scaleY(.75) scaleX(1.15)}}
+.jr.fc.fcWink .fcL0{animation:fcBl1 .55s ease-in-out}
+@media (prefers-reduced-motion:reduce){.jr.fc .fcA,.jr.fc .fcL,.jr.fc.fcHit,.dlg .jr.fc.fcBig{animation:none!important}.jr.fc{transition:none}}`;document.head.append(css)}
+/* reactions: a nod and a few words, a laugh, a head shake, a wink, a grin */
+const REACT=[['fcNod','fcTalk'],['fcLaugh','fcGrin'],['fcShake','fcTalk'],['fcWink','fcGrin'],['fcNod','fcGrin']];
+const react=(el,i)=>{if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r_=REACT[i!=null?i:Math.floor(Math.random()*REACT.length)],all=REACT.flat();el.classList.remove(...all);void el.getBoundingClientRect();el.classList.add(...r_);clearTimeout(el._rt);el._rt=setTimeout(()=>el.classList.remove(...r_),1400)};
+window.FACE_REACT=react;
+/* the big portrait in a profile: pops in, says hello, turns toward the mouse, reacts when clicked */
+const bigOf=m=>m&&m.querySelector('.dlg .bioh svg.jr.fc, .dlg .row svg.jr.fc');
+new MutationObserver(()=>{const b=bigOf(document.getElementById('modal'));if(b&&!b.classList.contains('fcBig')){b.classList.add('fcBig');setTimeout(()=>react(b,0),720)}}).observe(document.getElementById('modal')||document.body,{childList:true,subtree:true});
+document.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest('svg.fcBig');document.querySelectorAll('svg.fcBig').forEach(el=>{if(el!==b){el.style.transform='';return}const r_=el.getBoundingClientRect(),dx=(e.clientX-r_.left)/r_.width-.5,dy=(e.clientY-r_.top)/r_.height-.5;el.style.transform='perspective(500px) rotateY('+(dx*16).toFixed(1)+'deg) rotateX('+(-dy*12).toFixed(1)+'deg) scale(1.03)'})},{passive:true});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('svg.fcBig');if(!b)return;react(b);if(typeof Snd!=='undefined')try{Snd.play('tap')}catch(x){}});
+
 /* who each face belongs to, so a click can open their profile */
 const REG=new Map();let rid=0;const reg=(t,n,who)=>{if(REG.size>4000)REG.clear();REG.set(++rid,{t,n,who:who||{n:t.name}});return rid};
 window.FACE={REG,SKIN,HAIR,IRIS,rnd:sd=>rng(hashS(sd)),url:(seed,o)=>faceURL(seed,o),meSeed:()=>S.name+'|me'+(S.look&&S.look.v||''),tr:(seed,o)=>{const t=traits(seed,o);return{tone:t.tone,hs:t.hs,hc:Object.keys(HAIR).find(k=>HAIR[k]===t.hc),iris:Object.keys(IRIS).find(k=>IRIS[k]===t.iris)}}};
 /* who: a player {n,i,a,y}, a coach {n,age,k}, or {me:1}. tag: the badge text, normally the jersey number */
 window.faceSVG=(t,n,w=46,who)=>{const me=who&&who.me,nm=me?S.name:who&&who.n||(t.name+'#'+n),seed=nm+'|'+(me?'me'+(S.look&&S.look.v||''):who&&who.i||''),cm=me&&S.mode==='coach',coach=!!(who&&who.k)||cm,st=t.stage,
   age=cm?(S.age||40)+(S.hc&&S.hc.yrs||0):coach?who.age:who&&who.a?who.a:me&&S.age?S.age:st==='hs'?16:st==='col'?20:26,tag=cm?(S.asst&&S.asst.lv<2?(S.asst.lv===1?(POS[S.asst.pos]&&POS[S.asst.pos].side==='D'?'DC':'OC'):String(S.asst.pos||'')):'HC'):coach?who.k.toUpperCase():(n||n===0)?String(n):'',id='fc'+(++fid),
-  fg=typeof con==='function'&&con(t.p,'#ffffff')>2.6?'#fff':'#111318',L=later(seed,{p:t.p,s:t.s,age,coach,look:me&&S.look||(who&&(who.g==='f'||S&&S.nem&&S.nem.fem&&who.n===S.nem.n)?{g:'f'}:null)}),pf=reg(t,n,who);
- const vw=tag?60:48;return`<svg class="jr fc" data-pf="${pf}" width="${w}" height="${Math.round(w*48/vw)}" viewBox="0 0 ${vw} 48" aria-hidden="true"><defs><clipPath id="${id}"><rect width="48" height="48" rx="7"/></clipPath></defs><rect width="48" height="48" rx="7" fill="${t.p}" opacity=".55"/><image href="${L.u}" ${L.id?`data-fk="${L.id}"`:''} width="48" height="48" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><rect width="47" height="47" x=".5" y=".5" rx="6.5" fill="none" stroke="rgba(255,255,255,.18)"/>${tag?`<rect x="43" y="22" width="16.5" height="24" rx="3.5" fill="${t.p}" stroke="${t.s}" stroke-width="1.4"/><text x="51.25" y="${tag.length>2?37.5:38.5}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="${tag.length>2?8:tag.length>1?11:13}" fill="${fg}">${tag}</text>`:''}</svg>`};
+  fg=typeof con==='function'&&con(t.p,'#ffffff')>2.6?'#fff':'#111318',oo={p:t.p,s:t.s,age,coach,look:me&&S.look||(who&&(who.g==='f'||S&&S.nem&&S.nem.fem&&who.n===S.nem.n)?{g:'f'}:null)},L=later(seed,oo),pf=reg(t,n,who),lv=live(seed,oo);
+ const vw=tag?60:48;return`<svg class="jr fc" data-pf="${pf}" width="${w}" height="${Math.round(w*48/vw)}" viewBox="0 0 ${vw} 48" aria-hidden="true"><defs><clipPath id="${id}"><rect width="48" height="48" rx="7"/></clipPath></defs><rect width="48" height="48" rx="7" fill="${t.p}" opacity=".55"/><g clip-path="url(#${id})"><g class="fcA" style="${lv.st}"><image href="${L.u}" ${L.id?`data-fk="${L.id}"`:''} x="-2" y="-2" width="52" height="52" preserveAspectRatio="xMidYMid slice"/>${lv.svg}</g></g><rect width="47" height="47" x=".5" y=".5" rx="6.5" fill="none" stroke="rgba(255,255,255,.18)"/>${tag?`<rect x="43" y="22" width="16.5" height="24" rx="3.5" fill="${t.p}" stroke="${t.s}" stroke-width="1.4"/><text x="51.25" y="${tag.length>2?37.5:38.5}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="${tag.length>2?8:tag.length>1?11:13}" fill="${fg}">${tag}</text>`:''}</svg>`};
 })();
 
 const SKIN_=[[250,221,196],[240,197,165],[226,176,138],[205,147,106],[178,120,82],[146,92,60],[113,69,44],[86,52,34]],HAIR_={black:[22,18,16],dkbrown:[48,32,22],brown:[86,58,36],ltbrown:[130,94,60],blond:[196,158,98],red:[140,62,30],gray:[150,148,144],white:[214,210,204]};
