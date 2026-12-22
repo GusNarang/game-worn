@@ -42,7 +42,7 @@ const NP_CROWD={hs:[2200,5200],col:[48000,106000],pro:[61000,73000]};
 /* ---- the writer ---- */
 function npStory(p){npFacts(p);const t=TEAMS[p.t]||team(S.team),ot=TEAMS[p.o],st=p.st||t.stage||'hs',won=p.us>p.them,mg=Math.abs(p.us-p.them),nk=t.nick,onk=ot?ot.nick:'the visitors',on=ot?(ot.stage==='pro'?'the '+ot.name:ot.name):'their opponent',onC=ot?(ot.stage==='pro'?ot.city:ot.name):'';
  const day=NP_DAY[st],cr=NP_CROWD[st],crowd=cr[0]+npR(p,'crowd')%(cr[1]-cr[0]),place=p.home===true?' at home':p.home===false?' on the road':p.post?' on a neutral field':'';
- const city=(p.home===false&&ot?ot.city:t.city).toUpperCase(),npc=i=>FN2[pgH(i+'|'+p.s+'f')%FN2.length]+' '+LN2[pgH(i+'|'+p.s+'l')%LN2.length],hc=npc(p.t),ohc=ot?npc(p.o):'',coachMe=p.cm?String(p.cap||'').replace(/ after the game\.$/,'')||(S.hc&&S.hc.name)||hc:hc,old=!p.nm&&p.us!=null&&p.o&&p.gr===undefined&&!("rec" in p),pl=p.nm||String(p.cap||'').replace(/ after the game\.$/,'')||S.name,ln=lastN(pl);
+ const city=(p.home===false&&ot?ot.city:t.city).toUpperCase(),npc=i=>FN2[pgH(i+'|'+p.s+'f')%FN2.length]+' '+LN2[pgH(i+'|'+p.s+'l')%LN2.length],hc=npc(p.t),ohc=ot?npc(p.o):'',coachMe=p.cm?String(p.cap||'').replace(/ after the game\.$/,'')||(S.hc&&S.hc.name)||hc:hc,old=!p.nm&&p.us!=null&&p.o&&p.gr===undefined&&!("rec" in p),pl=p.nm||String(p.cap||'').replace(/ after the game\.$/,'').replace(/\.$/,'')||S.name,ln=lastN(pl);
  const {a,b}=npBox(p),cum=(q,n)=>q.slice(0,n).reduce((x,y)=>x+y,0),ha=cum(a.q,2),hb=cum(b.q,2),ta=cum(a.q,3),tb=cum(b.q,3);
  const P=[];
  /* lede */
@@ -85,7 +85,7 @@ function npNotes(p){const t=TEAMS[p.t]||team(S.team),ot=TEAMS[p.o],won=p.us>p.th
  n.push(won?npPick(p,'n2',['The defense forced a three-and-out on '+(3+npR(p,'3o')%4)+' straight drives in the second half.','The '+t.nick+' did not punt in the second half.','The kicking unit went perfect on the night.']):npPick(p,'n2',['The '+t.nick+' went '+(npR(p,'3d')%4)+' for '+(9+npR(p,'3dd')%5)+' on third down.','Two drives stalled inside the opponent 20.','A missed field goal in the third quarter loomed large.']));
  n.push(st==='hs'?npPick(p,'n3',['A scout from a Division I program was spotted in the stands.','The student section wore all '+(won?'white':'black')+'.','The concession stand ran out of hot dogs by halftime.']):st==='col'?npPick(p,'n3',['The game was carried on regional TV.','Several NFL scouts were in the press box.','Attendance was the '+(['second','third','fifth'][npR(p,'at')%3])+'-largest of the season.']):npPick(p,'n3',['The game drew strong TV ratings in both markets.','Both teams came out of it without a major injury.','The '+(ot?ot.nick:'visitors')+' were playing on short rest.']));
  return n}
-function paperHTML(p){npFacts(p);let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||team(S.team),ot=TEAMS[p.o],st=p.st||t.stage||'hs',P=npStory(p),box=p.us!=null?npBox(p):null,stats=p.us!=null?npStats(p):null;
+function paperHTML(p){npFacts(p);if(p.us==null||isNaN(p.us))return npFeature(p);let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||team(S.team),ot=TEAMS[p.o],st=p.st||t.stage||'hs',P=npStory(p),box=p.us!=null?npBox(p):null,stats=p.us!=null?npStats(p):null;
  const rep=npName(p,'rep'),abA=(t.nick||t.name).slice(0,14),abB=ot?(ot.nick||ot.name).slice(0,14):'Opp';
  const boxH=box?`<div class="npx"><h4>Box score</h4><table class="npbx"><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>F</th></tr><tr class="${p.us>p.them?'w':''}"><td>${esc(abA)}</td>${box.a.q.map(x=>`<td>${x}</td>`).join('')}<td><b>${p.us}</b></td></tr><tr class="${p.them>p.us?'w':''}"><td>${esc(abB)}</td>${box.b.q.map(x=>`<td>${x}</td>`).join('')}<td><b>${p.them}</b></td></tr></table></div>`:'';
  const statH=stats?`<div class="npx"><h4>By the numbers</h4><table class="npst"><tr><th></th><th>${esc(abA)}</th><th>${esc(abB)}</th></tr>${stats.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>`:'';
@@ -97,3 +97,23 @@ function paperHTML(p){npFacts(p);let img='';try{img=meFace()}catch(e){}const t=T
  <div class="npg"><div class="npmain"><figure>${img&&!p.cm?`<img src="${img}" alt="">`:helmet(t,110)}<figcaption>${esc(p.cap)}</figcaption></figure>${P.map((x,i)=>`<p${i?'':' class="npl"'}>${esc(x)}</p>`).join('')}</div>
  <aside class="npside">${boxH}${mineH}${statH}${stdH}</aside></div>
  <div class="npnotes"><h4>Notes from the press box</h4><ul>${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></article>`}
+
+/* ---- feature stories: records, milestones, anything that isn't one game ---- */
+function npFeature(p){let img='';try{img=meFace()}catch(e){}const t=TEAMS[p.t]||team(S.team),st=p.st||t.stage||'hs',pro=st==='pro',nm=String(p.cap||'').replace(/ after the game\.$/,'').replace(/\.$/,'')||S.name,ln=lastN(nm),cm=/^Coach /.test(p.b||'');
+ const fix=x=>(pro?String(x).replace(/school record/gi,'franchise record'):String(x)).replace(/It lasted (\d+) games against [^.]*\./,'He broke it in game $1 of the season.');
+ const h=fix(p.h),d=fix(p.d),rec=/record/i.test(h+' '+d),hist=/^History$/.test(p.h);
+ const P=[];
+ P.push(`${(t.city||t.name).toUpperCase()} — ${rec?(hist?`Nobody has ever done what ${nm} just did.`:`Add ${nm} to the record book.`):`${nm} is the talk of ${t.city||t.name} this week.`} ${d}.`);
+ String(p.b||'').split(/(?<=\.)\s+/).filter(Boolean).forEach((x,i,a)=>{if(i===0||i%2===0)P.push(a.slice(i,i+2).join(' '))});
+ const cur=p.s===S.season&&p.t===S.team&&S.sea&&S.sea.rec&&S.sea.rec[p.t];
+ if(cur){const r=S.sea.rec[p.t];P.push(`It came in a ${r[0]>r[1]?'winning':r[0]<r[1]?'tough':'up-and-down'} season for the ${t.nick}, who are ${r[0]}-${r[1]}${S.sea.post?' and playing in the postseason':''}.`)}
+ P.push(`“${npQ(npPick(p,'fq',rec?['I didn’t even know until the guys told me on the sideline. That one belongs to the whole line.','You don’t play for records. But I’ll be honest, that one feels good.','My dad is going to frame this page. I’m sure of it.','The guys I’m passing are legends here. I don’t take that lightly.']:['It’s a team game. I just try to do my part.','We’re not done yet.']))}” said ${ln}.`);
+ const hc=FN2[pgH(p.t+'|'+p.s+'f')%FN2.length]+' '+LN2[pgH(p.t+'|'+p.s+'l')%LN2.length];
+ if(!cm)P.push(`“${npQ(npPick(p,'fc',['You coach a long time to see a player like that. Every day he shows up and does the work.','He earned every bit of it. Nobody outworks him.','We knew it was coming. It was just a matter of when.']))}” said head coach ${hc}.`);
+ P.push(npPick(p,'fe',[`The ball from the record play is headed for the trophy case.`,`Teammates mobbed ${ln} on the sideline after the announcement.`,`The public address announcer read the news to a standing ovation.`]));
+ const ss=cur&&!cm&&S.sea.stats&&FIELDS[S.pos]?FIELDS[S.pos].filter(f=>S.sea.stats[f[0]]!=null).slice(0,6):[];
+ const side=ss.length?`<aside class="npside"><div class="npx"><h4>${esc(ln)}’s season</h4><table class="npst">${ss.map(f=>`<tr><td>${esc(f[1])}</td><td>${esc(String(statV(S.sea.stats,f[0])))}</td></tr>`).join('')}</table></div><div class="npx"><h4>${esc(t.nick)}</h4><table class="npst"><tr><td>Record</td><td>${S.sea.rec[p.t][0]}-${S.sea.rec[p.t][1]}</td></tr><tr><td>Points for</td><td>${S.sea.rec[p.t][2]}</td></tr><tr><td>Points against</td><td>${S.sea.rec[p.t][3]}</td></tr></table></div></aside>`:'';
+ return`<article class="np npx2"><div class="np_t"><span>${esc(String(p.s))}</span><span>${esc(LV[st]||'')} football</span><span>${st==='hs'?'50 cents':st==='col'?'$1.00':'$2.50'}</span></div><div class="np_m">${esc(paperName(st,p.t))}</div><div class="np_r"><span>${esc(p.wk)}</span><span>Final edition</span></div>
+ <h3 class="np_h">${esc(h)}</h3><p class="np_d">${esc(d)}</p><p class="npby">By ${esc(npName(p,'rep'))}, staff writer</p>
+ <div class="npg${side?'':' npg1'}"><div class="npmain"><figure>${img?`<img src="${img}" alt="">`:helmet(t,110)}<figcaption>${esc(nm)}.</figcaption></figure>${P.map((x,i)=>`<p${i?'':' class="npl"'}>${esc(fix(x))}</p>`).join('')}</div>${side}</div>
+ <div class="npnotes"><h4>Notes from the press box</h4><ul>${npNotes(Object.assign({},p,{us:1,them:0})).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></article>`}
