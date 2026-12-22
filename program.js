@@ -47,7 +47,7 @@ teamWeek=function(){_teamWeek();if(S.hc&&S.hc.co)progWeek();reRate()};
 const _coachAdvance=coachAdvance;
 coachAdvance=function(lg){const H=S.hc;if(lg&&lg.g4){const[c,f]=lg.g4;if(c)H.rep=cl(H.rep+c*.5,1,100);if(f>=2){H.sec=cl(H.sec-f*1.5,1,100);S.news.push('Talk radio is all over your fourth-down calls.')}else if(c>=2)S.news.push('Your fourth-down calls are the talk of the week. The good kind.')}
  const r=_coachAdvance(lg);const s=S.sea;if(!s.post&&s.wk===Math.floor(s.weeks.length/2)&&S.mid!==S.season){S.mid=S.season;const w=s.rec[S.team][0],left=s.weeks.length-s.wk;
-  if(H.sec<30){const need=Math.max(1,Math.ceil(left*.6));S.ult={s:S.season,w0:w,need,left};S.news.push(boss()+': win '+need+' of your last '+left+', or we make a change.');S.pop={t:'Midseason review',b:`<p>${esc(boss())} called you in. ${esc(team(S.team).name)} are ${recS(S.team)}.</p><p style="margin-top:10px"><b>Win ${need} of your last ${left}, or you’re done.</b></p>`}}
+  if(H.sec<adOf().mid&&w<(S.goal?S.goal.w:0)*s.wk/s.weeks.length+.5){const need=Math.max(1,Math.ceil(left*(S.stage==='pro'?.7:S.stage==='col'?.65:.6)));S.ult={s:S.season,w0:w,need,left};S.news.push(boss()+': win '+need+' of your last '+left+', or we make a change.');S.pop={t:'Midseason review',b:`<p>${esc(boss())} called you in. ${esc(team(S.team).name)} are ${recS(S.team)}.</p><p style="margin-top:10px"><b>Win ${need} of your last ${left}, or you’re done.</b></p>`}}
   else if(H.sec>=70){H.sec=cl(H.sec+5,1,100);S.news.push(boss()+' gives you a public vote of confidence.')}
   else S.news.push(boss()+' says you’re right where you need to be. For now.')}
  return r};
