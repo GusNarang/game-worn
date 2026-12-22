@@ -218,3 +218,11 @@ svg.fc[data-pf]:hover{transform:scale(1.06)}
 .fam_{color:var(--a);font-weight:600;margin-top:6px}
 .hero .trl{color:var(--a);font-weight:600}
 .ncw{border-left:4px solid #e5484d;padding-left:16px}
+/* the assistant ladder */
+.ph.ah{display:flex;gap:26px;align-items:center}.aface{width:150px;height:150px;border-radius:14px;object-fit:cover;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.ladr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.lad{padding:12px 14px;border-radius:10px;background:var(--pan);border:1px solid var(--line);display:grid;gap:2px;opacity:.6}
+.lad.done{opacity:.85}.lad.on{opacity:1;background:color-mix(in srgb,var(--a) 22%,transparent);border-color:var(--a)}
+.lad b{font:800 20px var(--d);text-transform:uppercase}.lad small{color:var(--mut)}
+@media(max-width:600px){.ph.ah{flex-direction:column;align-items:flex-start}.aface{width:110px;height:110px}}
+.ph.ah>div{min-width:0}.ph.ah h1{font-size:clamp(38px,6.5vw,78px);line-height:.95;overflow-wrap:break-word}

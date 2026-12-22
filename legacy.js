@@ -237,3 +237,58 @@ const LnewSeason=newSeason;
 newSeason=function(){LnewSeason();try{if(S.stage!=='col')return;const me=S.team,W=S.sea.weeks,has=o=>W.some(w=>w.some(g=>g.includes(me)&&g.includes(o))),rv=RIV.filter(r=>r.includes(me)).map(r=>r[0]===me?r[1]:r[0]).filter(o=>TEAMS[o]&&TEAMS[o].stage==='col');
  if(!rv.length||rv.some(has))return;const o=rv[S.season%rv.length];
  for(let w=0;w<Math.min(4,W.length);w++){const a=W[w].findIndex(g=>g.includes(me)),b=W[w].findIndex(g=>g.includes(o));if(a<0||b<0||a===b)continue;const x=W[w][a].find(i=>i!==me),y=W[w][b].find(i=>i!==o);W[w][a]=S.season%2?[me,o]:[o,me];W[w][b]=[x,y];return}}catch(e){console.error(e)}};
+
+/* ================= retire into coaching from the bottom: position coach, coordinator, head coach ================= */
+const AROLE={QB:'Quarterbacks coach',RB:'Running backs coach',WR:'Receivers coach',TE:'Tight ends coach',DL:'Defensive line coach',LB:'Linebackers coach',CB:'Defensive backs coach',S:'Defensive backs coach',K:'Special teams coach'};
+const aSide=pos=>pos==='K'?'Special teams':POS[pos].side==='D'?'Defensive':'Offensive';
+const aTitle=A=>A.lv?aSide(A.pos)+' coordinator':AROLE[A.pos];
+const hcNeed=i=>{const r=TEAMS[i].rat;return TEAMS[i].stage==='hs'?(r-50)*.5:TEAMS[i].stage==='col'?20+(r-58)*1.08:60+(r-70)*.85};
+const A_ALL=()=>[...HS_IDS,...COL_IDS,...PRO_IDS];
+/* jobs that will take your call: lv 0 position coach, 1 coordinator, 2 head coach */
+function aJobs(lv,rep,n,not){const ease=lv===0?22:lv===1?12:0,l=shuf(A_ALL().filter(i=>i!==not&&hcNeed(i)<=rep+ease&&hcNeed(i)>rep+ease-18)).slice(0,n);if(lv===2&&!l.length)l.push(...shuf(HS_IDS.filter(i=>i!==not)).sort((a,b)=>rat(a)-rat(b)).slice(0,1));return l.map(t=>({t,lv}))}
+lifeAfter=async function(){const P=S,sv=coachSave();if(sv&&!sv.ret&&await ask('You already coach','<p>Your coaching career at '+esc(TEAMS[sv.team].name)+' will be replaced.</p>',['Start this one instead','Go back']))return;
+ const al=P.alma||{},rep=cl(9+P.hof*.6+P.fame*.1,10,74),l=[];const push=(t,w)=>{if(t&&TEAMS[t]&&!l.some(x=>x[0]===t))l.push([t,w])};
+ push(al.hs,'Where it started');push(al.col,'Your college wants you back');aJobs(0,rep,6).forEach(j=>{if(l.length<4)push(j.t,'They saw you play')});
+ const i=await ask('Your first job',`<p>Nobody hands a whistle to a rookie coach, even you. Everybody starts as a position coach. These people picked up.</p>`,[...l.map(([x,w])=>({t:AROLE[P.pos]+', '+TEAMS[x].name,d:LV[TEAMS[x].stage]+', rated '+TEAMS[x].rat+'. '+w,i:helmet(TEAMS[x],42)})),'Not yet']);if(i===l.length){return hub()}
+ const id=l[i][0],bg=P.pos==='QB'?'qb':POS[P.pos].side==='D'?'def':P.chem>70?'mot':'film';S=null;newCoach(P.name,bg,TEAMS[id].stage,id);S.age=P.age;S.look=P.look||null;S.fam=P.fam;S.papers=(P.papers||[]).slice(0,6);
+ S.asst={lv:0,pos:P.pos,yrs:0,rep,sk:cl(50+P.hof*.25+(P.at.iq-60)*.5,45,82),boss:newName(),log:[],off:[],focus:'dev',bg,ply:{pos:P.pos,num:P.num,line:statLine(P.career.pro),hof:Math.round(P.hof),yrs:P.year,nem:P.nem?{n:P.nem.n,w:P.nem.w,l:P.nem.l}:null},nem:P.nem?P.nem.n:null,pt:1+(P.hof>=50?2:P.hof>=20?1:0)};
+ save();coachHub();await ask(aTitle(S.asst),`<div class="row" style="flex-wrap:nowrap">${jers(TEAMS[id],P.num,92,{n:P.name,i:'me',a:P.age})}<p style="flex:1">${esc(TEAMS[id].name)} hire you to coach the ${esc(POS[P.pos].n.toLowerCase())}s. Your boss is Coach ${esc(lastN(S.asst.boss))}. Do the job, and you’ll get his someday.</p></div>`,['Get to work']);coachHub()};
+const AFOC=[['dev','Develop your players','Your unit plays better'],['film','Learn the whole playbook','You get better as a coach'],['net','Work the phones','More people know your name']];
+function asstHub(){const A=S.asst,t=team(S.team),r=A.res;theme(t,1);let face='';try{face=`<img class="aface" src="${meFace()}" alt="">`}catch(e){}
+ const rung=k=>`<div class="lad ${A.lv===k?'on':A.lv>k?'done':''}"><b>${['Position coach','Coordinator','Head coach'][k]}</b><small>${k===0?esc(AROLE[A.pos]):k===1?esc(aSide(A.pos))+' coordinator':'Your own program'}</small></div>`;
+ app.innerHTML=`<div class="screen hub"><header class="top">${helmet(t,44)}<div class="who"><b>${esc(S.name)}</b><span>${esc(aTitle(A))}, ${S.season}</span></div><button id="bk">Coach menu</button></header><div class="view" id="view"><div class="pad">
+ <header class="ph ah">${face}<div><h1>${esc(aTitle(A))}</h1><p>${esc(t.name)}. ${A.yrs?'Year '+(A.yrs+1)+' on staff':'First year on staff'}. Head coach: ${esc(A.boss)}.</p></div></header>
+ <section class="sec"><h2>The ladder</h2><div class="ladr">${rung(0)}${rung(1)}${rung(2)}</div><div class="mtrs">${meter('Reputation',A.rep,repWord(A.rep))}${meter('Coaching skill',A.sk,A.sk>=80?'Elite':A.sk>=68?'Sharp':A.sk>=56?'Learning fast':'Green')}</div></section>
+ ${r?`<section class="sec"><h2>${S.season-1}: ${esc(r.t)}</h2><div class="stats"><div><b>${r.w}-${r.l}</b><span>${esc(short(team(r.tm)))}</span></div><div><b>${r.g}</b><span>Your unit’s grade</span></div><div><b>${r.dr>=0?'+':''}${r.dr.toFixed(1)}</b><span>Reputation</span></div></div><p style="margin-top:10px">${esc(r.b)}</p></section>`:''}
+ ${A.off.length?`<section class="sec"><h2>Your phone is ringing</h2><div class="list">${A.off.map((o,k)=>`<div>${helmet(TEAMS[o.t],34)}<span><b>${o.lv===2?'Head coach':esc(aSide(A.pos))+' coordinator'}, ${esc(TEAMS[o.t].name)}</b><br><span class="mut">${LV[TEAMS[o.t].stage]}, rated ${Math.round(rat(o.t))}</span></span><button class="go sm end" data-of="${k}">Take it</button></div>`).join('')}</div><p class="mut">Offers go away once the next season starts.</p></section>`:''}
+ <section class="sec"><h2>This season</h2><p class="mut">Where does your time go?</p><div class="chips" id="afoc">${AFOC.map(f=>`<button data-f="${f[0]}" aria-pressed="${A.focus===f[0]}">${f[1]}<small> · ${f[2]}</small></button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="go" id="aplay">Coach the ${S.season} season</button></div></section>
+ ${A.log.length?`<section class="sec"><h2>Your path</h2><div class="list">${A.log.map(x=>`<div>${helmet(TEAMS[x.tm],28)}<span>${x.s}, ${esc(x.role)}, ${esc(TEAMS[x.tm].name)}</span><b class="end num">${x.w}-${x.l}</b></div>`).join('')}</div></section>`:''}
+ </div></div></div>`;
+ $('#bk').onclick=coachHome;$('#afoc').onclick=e=>{const b=e.target.closest('[data-f]');if(b){A.focus=b.dataset.f;Snd.play('tap');save();asstHub()}};$('#aplay').onclick=asstSeason;
+ $('#view').addEventListener('click',async e=>{const b=e.target.closest('[data-of]');if(!b)return;const o=A.off[+b.dataset.of];if(await ask(o.lv===2?'Take the '+short(TEAMS[o.t])+' job?':'Move to '+TEAMS[o.t].name+'?',o.lv===2?'<p>Your own program. Your roster, your call, your neck.</p>':'<p>You’ll run the whole '+esc(aSide(A.pos).toLowerCase())+' side of the ball.</p>',['Take it','Not yet']))return;
+  if(o.lv===2)return asstPromote(o.t);A.lv=1;S.team=o.t;S.stage=TEAMS[o.t].stage;A.boss=newName();A.off=[];A.rep+=2;feed('Coaching Carousel',S.name+' is the new '+aTitle(A).toLowerCase()+' at '+TEAMS[o.t].name+'.');Snd.play('td');save();asstHub()})}
+/* a whole season as an assistant, in one click */
+async function asstSeason(){const A=S.asst,tm=S.team,st=TEAMS[tm].stage,n=st==='hs'?10:st==='col'?12:17,ids=(st==='hs'?HS_IDS:st==='col'?COL_IDS:PRO_IDS).filter(i=>i!==tm);
+ const unit=cl(A.sk+gs()*7+(A.focus==='dev'?5:0)+(rat(tm)-stMid[st])*.25,30,99),bump=(unit-60)*(A.lv?.09:.04),r0=S.rats[tm];S.rats[tm]=rat(tm)+bump;let w=0,l=0;
+ for(let k=0;k<n;k++){const[x,y]=simGame(tm,pickOf(ids),Math.random()<.5);x>y?w++:l++}S.rats[tm]=r0;const g=Math.round(unit),champ=w>=n-1&&Math.random()<(st==='hs'?.45:.3);
+ const dr=(g-60)*.12+(w-l)*.12+(champ?4:0)+(A.focus==='net'?2.5:0)+(A.lv?1.2:.4);A.rep=cl(A.rep+dr,1,100);if(A.focus==='film')A.sk=cl(A.sk+2.6,30,95);A.sk=cl(A.sk+.8,30,95);
+ A.log.unshift({s:S.season,role:aTitle(A),tm,w,l,c:champ?1:0});A.yrs++;
+ const tl=champ?'Champions':w>=l+4?'A big year':w>l?'A winning year':'A tough year',bodyT=champ?`${team(tm).name} won it all, and people noticed who coached the ${A.lv?aSide(A.pos).toLowerCase()+' side':POS[A.pos].n.toLowerCase()+'s'}.`:g>=78?'Your unit was one of the best anywhere. Other programs are asking about you.':g>=62?'Your unit held up its end.':'Your unit struggled, and the head coach let you know.';
+ A.res={t:tl,w,l,g,dr,tm,b:bodyT};
+ /* who calls: a coordinator job after a year or two, head coach jobs once you run a side of the ball */
+ A.off=[];const hot=(g-58)/25+A.yrs*.18+(champ?.4:0)+(A.focus==='net'?.25:0);
+ if(A.lv===0&&Math.random()<cl(hot,.12,.92))A.off=aJobs(1,A.rep,RI(1,3),tm);
+ if(A.lv===1&&(A.yrs>=1)&&Math.random()<cl(hot-.1,.1,.9))A.off=aJobs(2,A.rep,RI(1,3),tm);
+ if(A.lv===1&&A.yrs>=4&&!A.off.length)A.off=aJobs(2,A.rep,1,tm);
+ if(Math.random()<.12){A.boss=newName();if(A.lv===1&&!A.off.some(o=>o.t===tm)&&g>=65)A.off.unshift({t:tm,lv:2})}
+ S.season++;S.age++;drift();feed('Coaching Carousel',`${team(tm).name} went ${w}-${l}. ${S.name}’s ${A.lv?'side of the ball':'position group'} graded ${g}.`);Snd.play(champ?'td':'tap');save();asstHub();
+ if(A.off.some(o=>o.lv===2))toast('A head coaching offer');else if(A.off.length)toast('A coordinator offer')}
+/* the big chair */
+async function asstPromote(id){const A=S.asst,keep={name:S.name,age:S.age,look:S.look,fam:S.fam,papers:S.papers,feed:S.feed},t=TEAMS[id];newCoach(keep.name,A.bg,t.stage,id);Object.assign(S,{age:keep.age,look:keep.look,fam:keep.fam,papers:keep.papers});
+ const H=S.hc;H.rep=Math.max(H.rep,A.rep);H.pt=A.pt;H.ply=A.ply;H.asst=A.log.slice().reverse();
+ if(A.nem){const c=confIds(id).filter(x=>x!==id);S.foeN={[pickOf(c)]:A.nem}}feed('Coaching Carousel',keep.name+' is the new head coach at '+t.name+'.');save();Snd.play('td');coachHub();
+ await ask('Head coach '+lastN(keep.name),`<div class="row" style="flex-wrap:nowrap">${jers(t,'',92,{me:1})}<p style="flex:1">${A.yrs} year${A.yrs===1?'':'s'} as an assistant, and now ${esc(t.name)} hand you the keys. ${A.nem&&S.foeN?'One more thing: '+esc(A.nem)+' just took over at '+esc(TEAMS[Object.keys(S.foeN)[0]].name)+'.':''}</p></div>`,['Blow the whistle']);coachHub()}
+const LcoachHub2=coachHub;
+coachHub=function(){if(S&&S.asst&&!S.ret)return asstHub();return LcoachHub2()};
+/* your years as an assistant show on your coach profile */
+if(typeof coachMeHTML==='function'){const LcoachMe=coachMeHTML;coachMeHTML=function(){const h=LcoachMe(),A=S.hc&&S.hc.asst;if(!A||!A.length)return h;return h+`<div class="bio_g"><h3 class="bioh">Assistant years</h3>${A.map(x=>`<div><span>${x.s}, ${esc(TEAMS[x.tm].name)}</span><b>${esc(x.role)}, ${x.w}-${x.l}</b></div>`).join('')}</div>`}}
