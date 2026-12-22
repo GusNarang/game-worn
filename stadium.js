@@ -20,3 +20,25 @@ function stadHero(){const h=document.querySelector('#view .hero');if(!h||h.class
  document.body.classList.add('m-stad')}
 const LhubS=hub;
 hub=function(){LhubS();try{if(S&&S.mode!=='coach'&&tab==='week')stadHero()}catch(e){console.error(e)}};
+
+/* ================= the playoffs, under the lights (every level, both modes) ================= */
+const POEV={hs:['WPIAL & PIAA playoffs','Four teams in the WPIAL. Win it and the state is next.'],col:['College Football Playoff','Twelve teams. The top four get a week off.'],pro:['The road to the Super Bowl','Seven teams in each conference. Only the top seed rests.']};
+function poStatus(T){const p=S.sea.post,me=S.team,live=fieldSet(),G_=live&&p.seeds||seedGroups(),g=G_.find(x=>x.includes(me)),sd=g?g.indexOf(me)+1:0;
+ if(p&&p.champ===me)return['gold','Champions'];
+ if(live){if(!g)return['out','Missed the field'];const all=T.cols.flatMap(c=>c[1]);if(all.some(m=>m.w&&(m.a===me||m.b===me)&&m.w!==me))return['out','Eliminated'];if(p&&p.champ)return['out','Season over'];if((p.bye||[]).includes(me))return['in','Bye · '+sd+' seed'];return['in','Alive · '+sd+' seed']}
+ if(g)return['in','In · '+sd+' seed'];const l=poList(),k=l.L.indexOf(me)+1-l.cut;return k>0&&k<=2?['bub','On the bubble · '+k+' out']:['out',k>0?k+' spots out':'Out of the race']}
+function poRoad(T){const me=S.team;let idx=T.cols.map((_,i)=>i);if(T.mirror){const nfc=(TEAMS[me].conf||'').startsWith('NFC');idx=nfc?[6,5,4,3]:[0,1,2,3]}
+ let dead=false;return idx.map(i=>{const[n,ms]=T.cols[i],m=ms.find(x=>x.a===me||x.b===me);let st='ahead',sc='';if(dead)st='gone';else if(m){if(m.w){st=m.w===me?'won':'lost';sc=(m.a===me?m.x+'-'+m.y:m.y+'-'+m.x);if(st==='lost')dead=true}else{const o=m.a===me?m.b:m.a;st='next';sc=o?'vs '+short(team(o)):'Waiting'}}else if(S.stage==='col'&&i===0&&T.seed[me]&&T.seed[me]<=4){st='bye';sc='Bye'}return{n:n.replace(/^(AFC|NFC) championship/,'Conference title').replace(/^(AFC|NFC) wild card/,'Wild card'),st,sc}})}
+function poList(){const me=S.team,st=S.stage;let L,cut;if(st==='hs'){L=tbl(HS_IDS);cut=4}else if(st==='col'){L=poll();cut=12}else{const cf=(TEAMS[me].conf||'AFC').slice(0,3),seeds=seedGroups()[cf==='AFC'?0:1],rest=tbl(Object.keys(PRO_RAW).filter(d=>d.startsWith(cf)).flatMap(d=>PRO_RAW[d].map(r=>r[0])).filter(i=>!seeds.includes(i)));L=[...seeds,...rest];cut=7}return{L,cut}}
+function poBubble(){const me=S.team,st=S.stage,{L,cut}=poList();
+ const show=L.slice(0,cut+3),mi=L.indexOf(me);
+ const row=(id,i)=>`<div class="bw ${id===me?'me':''} ${i<cut?'in':'out'}"><i>${i+1}</i>${helmet(team(id),26)}<span>${esc(short(team(id)))}</span><b>${recS(id)||'0-0'}</b><em>${i<cut?'In':'Out'}</em></div>`;
+ return`<section class="pos"><div class="poh2"><h2>Bubble watch</h2><span>${st==='col'?'Top 12 in the poll':st==='hs'?'Top 4 in the WPIAL':'Top 7 in the '+(TEAMS[me].conf||'').slice(0,3)}</span></div><div class="bws">${show.map((id,i)=>(i===cut?'<div class="cutl"><span>The cut line</span></div>':'')+row(id,i)).join('')}${mi>=show.length?'<div class="gapl">···</div>'+row(me,mi):''}</div></section>`}
+const LbracketPage=bracketPage;
+bracketPage=function(){try{const T=bracketTree(),[h,s]=bracketLead(),p=S.sea.post,ev=POEV[S.stage],stt=poStatus(T),road=poRoad(T),live=fieldSet(),left=p?0:S.sea.weeks.length-S.sea.wk,champ=p&&p.champ,old=LbracketPage(),tmp=document.createElement('div');tmp.innerHTML=old;
+  const extra=[...tmp.querySelectorAll('.pad>.sec')].map(x=>x.outerHTML.replace('class="sec"','class="pos"')).join(''),t=team(S.team);
+  queueMicrotask(()=>{document.body.classList.add('m-stad','m-po');document.body.style.setProperty('--po',t.p)});
+  return`<div class="pad po" data-s="1"><header class="poh" style="--c1:${t.p}">${STFX}<div class="poc"><div class="pol"><p class="poev"><span>${S.season}</span>${esc(ev[0])}</p><h1>${esc(h)}</h1><p class="pos_">${esc(s)}</p><div class="schips"><span class="pst ${stt[0]}">${esc(stt[1])}</span>${left?`<span>${left} ${left>1?'weeks':'week'} left in the season</span>`:''}<span>${esc(ev[1])}</span></div></div><div class="potr"><img src="art/trophy1.webp" alt=""><b>${champ?esc(short(team(champ))):'Still out there'}</b><small>${champ?'Champions':'Champion'}</small></div></div></header>
+  <section class="pos rdw"><div class="poh2"><h2>Your road</h2><span>${esc(team(S.team).name)}</span></div><ol class="rd">${road.map(r=>`<li class="${r.st}"><i></i><b>${esc(r.n)}</b><small>${esc(r.st==='won'?'Won '+r.sc:r.st==='lost'?'Lost '+r.sc:r.st==='next'?r.sc:r.st==='bye'?'Bye':r.st==='gone'?'—':live?'If you get there':'Get in first')}</small></li>`).join('')}</ol></section>
+  ${!live?poBubble():''}
+  <section class="pos bkp"><div class="poh2"><h2>The bracket</h2><span>${live?'Live':'Projected if it ended today'}</span></div>${bracketHTML()}</section>${extra}</div>`}catch(e){console.error(e);return LbracketPage()}};
