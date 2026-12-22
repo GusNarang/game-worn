@@ -384,3 +384,15 @@ body.m-mk #jersey{opacity:0}body.m-mk:after{display:none}
 .mkt{position:relative;z-index:2}.mkbk{background:rgba(5,7,11,.55)}
 .calm_ .pcard,.calm_ .mkf,.calm_ .tw,.calm_ .beam{animation:none}
 @media(max-width:420px){.mkc .mkk{display:none}}
+/* the whole portrait on the creation cards: head and shoulders, sides filled with a soft blur */
+.pcm{min-height:200px}
+.pcm .pcbg{object-fit:cover;filter:blur(18px) brightness(.65) saturate(1.2);transform:scale(1.25)}
+.pcm #pcf{object-fit:contain;object-position:50% 100%;z-index:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.pcn{z-index:2}
+@media(max-height:760px) and (min-width:941px){.pcb{padding:10px 16px 12px;gap:2px}.pcb h1{font-size:28px}.pcb p{margin-bottom:4px;font-size:13.5px}.cbs{gap:3px}.cb{font-size:12.5px}.cb b{font-size:15px}.cb i{height:6px}.pct{padding:9px 14px}.pcard{padding:4px 0 10px}.exq{margin-top:6px;padding:7px 10px}.exq span{font-size:12.5px}}
+@media(max-width:940px){.pcm{min-height:170px}}
+.pcm #pcf{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.pc{max-height:none}
+@media(max-height:640px) and (min-width:941px){.cbs{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:2px}.cb{grid-template-columns:1fr;gap:1px;text-align:center;font-size:11px;line-height:1.1}.cb i{display:none}.cb b{text-align:center;font-size:20px;order:-1;color:var(--gold)}.cb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mkc .cbs{grid-template-columns:repeat(2,minmax(0,1fr))}.exq span{display:none}.pcb h1{font-size:24px}.pcm{min-height:150px}}
+.pcm #pcf{inset:auto;top:0;bottom:0;left:50%;width:auto;height:100%;aspect-ratio:1;max-width:100%;transform:translateX(-50%);object-fit:cover}
+@media(min-width:941px){.pcm{flex-basis:clamp(200px,34vh,340px)}}@media(min-width:941px) and (max-height:640px){.pcm{flex-basis:170px}}
