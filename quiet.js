@@ -4,8 +4,9 @@
 const QUIET={on:0,notes:[],news:[]};
 {const a0=ask;ask=function(h,body,opts){if(QUIET.on&&(!opts||opts.length<=1)){QUIET.notes.push([String(h||''),String(body||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()]);return Promise.resolve(0)}return a0.apply(this,arguments)}}
 {const t0=toast;toast=function(m){if(QUIET.on){QUIET.news.push(String(m));return}return t0.apply(this,arguments)}}
-const qStart=()=>{QUIET.on=1;QUIET.notes=[];QUIET.news=[]};
-const qEnd=()=>{QUIET.on=0};
+const qStart=()=>{QUIET.on=1;QUIET.notes=[];QUIET.news=[];QUIET.p0=(S.pops||[]).length;QUIET.f0=(S.fpq||[]).length};
+/* papers written during a quiet run stay in the archive but do not pop up afterward */
+const qEnd=()=>{QUIET.on=0;if(S&&Array.isArray(S.pops)){const keep=S.pops.slice(0,QUIET.p0||0),add=S.pops.slice(QUIET.p0||0).filter(p=>p&&p.fp==null&&!/morning paper/i.test(p.t||""));S.pops=keep.concat(add)}if(S&&Array.isArray(S.fpq))S.fpq.length=Math.min(S.fpq.length,QUIET.f0||0)};
 /* the few things worth reading from a simmed stretch */
 function qNotes(){const seen=new Set(),out=[];for(const[h,b]of QUIET.notes){if(/morning paper|regular season done|keep going/i.test(h))continue;const k=h+'|'+b.slice(0,40);if(seen.has(k))continue;seen.add(k);out.push(`<li><b>${esc(h)}</b>${b?' '+esc(b.split(/(?<=[.!?])\s/)[0].slice(0,140)):''}</li>`)}
  for(const n of QUIET.news.slice(-4))out.push(`<li>${esc(n)}</li>`);return out.slice(0,7)}
