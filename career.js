@@ -63,11 +63,11 @@ function setPairs(){const p=S.sea.post;if(p.conf&&p.r===0){p.bye=[];return}if(S.
  const{out,bye}=S.stage==='col'&&p.seeds?colRound():groupPairs();p.pairs=out;p.bye=bye;if(p.bowl&&p.r===1)p.pairs=[...out,p.bowl]}
 function advPost(res){const p=S.sea.post,st=S.stage,win=new Map(res.map(([a,b,x,y])=>[a+b,x>y?a:b]));res.forEach(r=>p.log.push([p.r,...r]));const w=res.map(([a,b,x,y])=>x>y?a:b);
  if(st==='col'&&p.r===0){S.sea.champs=w;p.r=1;if(w.includes(S.team))trophy(TEAMS[S.team].conf+' champion');p.g=[];setPairs();return}
- if(p.bowl&&p.r===1&&w.includes(S.team))trophy('Bowl game winner');
+ if(p.bowl&&p.r===1&&w.includes(S.team))trophy((typeof bowlNm==='function'?bowlNm():'Bowl game')+' winner');
  if(st==='hs'&&p.r>=1){if(p.r===1&&w[0]===S.team)trophy('WPIAL champion');if(p.r===3||(p.r===2&&w[0]===SO(0))||false){if(p.r===3){p.champ=w[0];if(w[0]===S.team)trophy('PIAA state champion')}else{const f=simGame(SO(0),SO(1),1);p.log.push([3,SO(0),SO(1),...f]);p.champ=f[0]>f[1]?SO(0):SO(1)}return}p.r++;p.g=[[w[0],p.r===2?SO(0):SO(1)]];setPairs();return}
  if(p.g.every(g=>g.length===1)&&p.g.length===2||(p.g.length===1&&p.g[0].length===2)){if(st!=='hs'){p.champ=w[0];if(w[0]===S.team)trophy(st==='pro'?'Super Bowl champion':'National champion');return}}
  p.g=p.g.map(g=>g.filter(i=>p.bye.includes(i)||w.includes(i)));if(st==='pro'&&p.r===2&&w.includes(S.team))trophy(TEAMS[S.team].conf.slice(0,3)+' champion');p.r++;setPairs()}
-function postName(){const p=S.sea.post;if(p.bowl&&p.r===1&&p.bowl.includes(S.team))return'Bowl game';if(S.stage==='col'&&p.r===0)return TEAMS[S.team].conf+' championship';if(S.stage==='pro'&&p.r===2)return TEAMS[S.team].conf.slice(0,3)+' championship';return POSTN[S.stage][p.r]}
+function postName(){const p=S.sea.post;if(p.bowl&&p.r===1&&p.bowl.includes(S.team))return typeof bowlNm==='function'?bowlNm():'Bowl game';if(S.stage==='col'&&p.r===0)return TEAMS[S.team].conf+' championship';if(S.stage==='pro'&&p.r===2)return TEAMS[S.team].conf.slice(0,3)+' championship';return POSTN[S.stage][p.r]+(typeof cfpNm==='function'?cfpNm(p.r):'')}
 const weekName=()=>S.sea.post?postName():'Week '+(S.sea.wk+1);
 /* current game: {h,a,opp,home,neu} or null when the player has none */
 function curGame(){const s=S.sea,p=s.post;const l=p?(p.champ?[]:p.pairs):s.weeks[s.wk]||[];const g=l.find(x=>x.includes(S.team));if(!g)return null;const neu=!!p&&(S.stage==='hs'?p.r>0:S.stage==='col'?p.r!==1||!!p.bowl:p.r===3);return{h:g[0],a:g[1],opp:g[0]===S.team?g[1]:g[0],home:g[0]===S.team,neu}}

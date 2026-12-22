@@ -186,7 +186,7 @@ function run(){const t0=performance.now();for(const[k,[seed,o,id]]of queue){queu
 let fid=0;
 /* who each face belongs to, so a click can open their profile */
 const REG=new Map();let rid=0;const reg=(t,n,who)=>{if(REG.size>4000)REG.clear();REG.set(++rid,{t,n,who:who||{n:t.name}});return rid};
-window.FACE={REG,SKIN,HAIR,IRIS,rnd:sd=>rng(hashS(sd)),url:(seed,o)=>faceURL(seed,o),meSeed:()=>S.name+'|me'+(S.look&&S.look.v||'')};
+window.FACE={REG,SKIN,HAIR,IRIS,rnd:sd=>rng(hashS(sd)),url:(seed,o)=>faceURL(seed,o),meSeed:()=>S.name+'|me'+(S.look&&S.look.v||''),tr:(seed,o)=>{const t=traits(seed,o);return{tone:t.tone,hs:t.hs,hc:Object.keys(HAIR).find(k=>HAIR[k]===t.hc),iris:Object.keys(IRIS).find(k=>IRIS[k]===t.iris)}}};
 /* who: a player {n,i,a,y}, a coach {n,age,k}, or {me:1}. tag: the badge text, normally the jersey number */
 window.faceSVG=(t,n,w=46,who)=>{const me=who&&who.me,nm=me?S.name:who&&who.n||(t.name+'#'+n),seed=nm+'|'+(me?'me'+(S.look&&S.look.v||''):who&&who.i||''),cm=me&&S.mode==='coach',coach=!!(who&&who.k)||cm,st=t.stage,
   age=cm?(S.age||40)+(S.hc&&S.hc.yrs||0):coach?who.age:who&&who.a?who.a:me&&S.age?S.age:st==='hs'?16:st==='col'?20:26,tag=cm?'HC':coach?who.k.toUpperCase():(n||n===0)?String(n):'',id='fc'+(++fid),
