@@ -186,3 +186,9 @@ svg.fc[data-pf]:hover{transform:scale(1.06)}
 @media(max-width:640px){.lk_w{grid-template-columns:1fr}.lk_p{position:static;justify-items:center}}
 .pr.co.empty{opacity:.75;border-style:dashed}
 .hcard .end{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* your face on the Player tab */
+.ph.mph{display:grid;grid-template-columns:auto 1fr;column-gap:32px;align-items:center}
+.ph.mph>.mface{grid-row:1/span 3;padding:0;border:0;background:none;cursor:pointer;line-height:0}
+.ph.mph>.mface svg.fc{width:210px;height:auto;filter:drop-shadow(0 14px 30px rgba(0,0,0,.5))}
+.ph.mph>:not(.mface){grid-column:2}
+@media(max-width:700px){.ph.mph{grid-template-columns:1fr}.ph.mph>.mface{grid-row:auto;justify-self:start;margin-bottom:12px}.ph.mph>.mface svg.fc{width:150px}.ph.mph>:not(.mface){grid-column:1}}

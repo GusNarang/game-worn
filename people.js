@@ -76,7 +76,7 @@ function editMe(){const t=team(S.team),cm=S.mode==='coach',d={col:S.colT||'',nam
 
 /* the Player tab gets a way in */
 const _vPlayer2=vPlayer;
-vPlayer=function(v){_vPlayer2(v);const h=v.querySelector('.ph');if(h&&S.mode!=='coach'&&!S.retired){h.insertAdjacentHTML('beforeend',`<div class="row" style="gap:10px;margin-top:12px"><button class="alt sm" id="edMe">Edit your player</button><button class="alt sm" id="bioMe">Your profile</button></div>`);$('#edMe').onclick=editMe;$('#bioMe').onclick=showMe}};
+vPlayer=function(v){_vPlayer2(v);const h=v.querySelector('.ph');if(h&&S.mode!=='coach'){h.classList.add('mph');h.insertAdjacentHTML('afterbegin',`<button class="mface" id="faceMe" aria-label="Your profile">${jers(team(S.team),S.num,200,{me:1})}</button>`);$('#faceMe').onclick=e=>{e.stopPropagation();showMe()}}if(h&&S.mode!=='coach'&&!S.retired){h.insertAdjacentHTML('beforeend',`<div class="row" style="gap:10px;margin-top:12px"><button class="alt sm" id="edMe">Edit your player</button><button class="alt sm" id="bioMe">Your profile</button></div>`);$('#edMe').onclick=editMe;$('#bioMe').onclick=showMe}};
 
 /* ---- your head coach's profile ---- */
 function coachMeHTML(){const H=S.hc,t=team(S.team),b=bio({me:1,k:'hc'},t),row=(k,v)=>v!=null&&v!==''?`<div><span>${k}</span><b>${esc(String(v))}</b></div>`:'',bg=BGS.find(x=>x[0]===H.bg),titles=S.tro.filter(x=>/champion$/i.test(x[0])).length;
