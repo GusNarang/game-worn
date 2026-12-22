@@ -29,7 +29,7 @@ const lfWk=()=>S.season+'-'+(S.sea?S.sea.wk:0)+(S.sea&&S.sea.post?'p':'');
 const lfUsed=()=>lfL().wk===lfWk();
 const lfInit=n=>esc(String(n).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase());
 function lfAv(n,k,big){const h=pgH(n+k),hue=h%360;return`<span class="lfav ${big?'big':''}" style="--h1:hsl(${hue} 55% 46%);--h2:hsl(${(hue+40)%360} 60% 30%)">${lfInit(n)}</span>`}
-const lfMem=t=>{const p=lfL().p;if(p){p.mem.unshift([S.season,t]);p.mem.length=Math.min(8,p.mem.length)}};
+const lfMem=t=>{const p=lfL().p;if(p&&!(p.mem[0]&&p.mem[0][0]===S.season&&p.mem[0][1]===t)){p.mem.unshift([S.season,t]);p.mem.length=Math.min(8,p.mem.length)}};
 const lfH=v=>{const p=lfL().p;if(p)p.h=cl(p.h+v,0,100)};
 const lfJob=()=>LF_JOBS[lfL().p.j];
 const lfQd=()=>[...(S.pops||[]),...(S.cq||[])].some(p=>/^lf_|^(meet|propose|kid|date)$/.test(p.fn));

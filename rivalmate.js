@@ -17,9 +17,11 @@ for(const nm of['playGame','simWeek','simAll','doAct']){const f=window[nm];if(ty
 
 /* ---- a daughter's rival is a girl too ---- */
 const NEM_FN=['Aaliyah','Bianca','Camila','Daniela','Eden','Gianna','Isla','Jasmine','Kiara','Lena','Mackenzie','Nadia','Paige','Riley','Sasha','Talia','Valentina','Wren','Zara','Brielle'];
-const nemF=()=>!!(S&&S.nem&&S.nem.g==='f');
+/* the rival's own grade total lives in n.g, so the girl flag is n.fem; older saves that put 'f' in n.g are repaired */
+const nemFix=n=>{if(n&&typeof n.g==='string'){if(n.g[0]==='f')n.fem=1;const v=parseFloat(n.g.slice(1));n.g=isNaN(v)?0:v}};
+const nemF=()=>{if(!S||!S.nem)return false;nemFix(S.nem);return !!S.nem.fem};
 function nemG(x,...v){let s=Array.isArray(x)&&x.raw?x.reduce((a,p,i)=>a+p+(i<v.length?v[i]:''),''):String(x);if(!nemF())return s;
  return s.replace(/\bHe\b/g,'She').replace(/\bhe\b/g,'she').replace(/\bHis\b/g,'Her').replace(/\bhis\b/g,'her').replace(/\bHimself\b/g,'Herself').replace(/\bhimself\b/g,'herself').replace(/\bHim\b/g,'Her').replace(/\bhim\b/g,'her').replace(/\bthe man across from you\b/g,'the woman across from you').replace(/\bguy\b/g,'girl')}
-function nemGirl(){try{if(!S||S.mode==='coach'||!S.nem||!(typeof isF==='function'&&isF())||S.nem.g==='f')return;const n=S.nem,old=n.n,ln=old.split(' ').slice(1).join(' ')||pickOf(LN2),fn=NEM_FN[pgH(old)%NEM_FN.length];n.g='f';n.n=fn+' '+ln;(n.log||[]).forEach(e=>{e[1]=String(e[1]).split(old).join(n.n)});const q=S.ros&&S.ros.find(p=>p.nem);if(q)q.n=n.n}catch(e){console.error(e)}}
+function nemGirl(){try{if(S&&S.nem)nemFix(S.nem);if(!S||S.mode==='coach'||!S.nem||!(typeof isF==='function'&&isF())||S.nem.fem)return;const n=S.nem,old=n.n;if(NEM_FN.includes(old.split(' ')[0])){n.fem=1;return}const _x=0,ln=old.split(' ').slice(1).join(' ')||pickOf(LN2),fn=NEM_FN[pgH(old)%NEM_FN.length];n.fem=1;n.n=fn+' '+ln;(n.log||[]).forEach(e=>{e[1]=String(e[1]).split(old).join(n.n)});const q=S.ros&&S.ros.find(p=>p.nem);if(q)q.n=n.n}catch(e){console.error(e)}}
 const _ngHub=hub;hub=function(){nemGirl();return _ngHub.apply(this,arguments)};
 const _ngNS=nemSeason;nemSeason=function(){const r=_ngNS.apply(this,arguments);nemGirl();return r};
