@@ -184,3 +184,5 @@ svg.fc[data-pf]:hover{transform:scale(1.06)}
 .lk_c button[aria-pressed=true]{background:var(--r);border-color:var(--r);color:#fff}
 .lk_sk button{width:30px;height:30px;padding:0;border-radius:50%}.lk_sk button[aria-pressed=true]{outline:3px solid var(--r);outline-offset:2px;background-clip:padding-box}
 @media(max-width:640px){.lk_w{grid-template-columns:1fr}.lk_p{position:static;justify-items:center}}
+.pr.co.empty{opacity:.75;border-style:dashed}
+.hcard .end{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}

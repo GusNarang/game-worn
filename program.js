@@ -6,7 +6,7 @@
 const OC_STY={air:['Air raid','Throws early and often. Passes hit harder'],grd:['Ground and pound','Leans on the run. Runs hit harder'],pro:['Pro style','Play action, and quarterbacks grow faster'],spr:['Spread option','Quick throws and outside runs work better']};
 const DC_STY={blz:['Blitz heavy','Gets home on the quarterback'],c2:['Two-deep shell','Takes away the deep ball'],swm:['Swarm','Stops the run cold'],bnd:['Bend, don’t break','Stiffens in the red zone']};
 const CO_SB={hs:1200,col:1.6e5,pro:4e5};
-const coSal=(c,st=S.stage)=>Math.round(CO_SB[st]*c.lv**1.5/100)*100;
+const coSal=(c,st=S.stage)=>Math.round(CO_SB[st]*c.lv**1.5*(c.pm||1)/100)*100;
 const stars5=v=>'<span class="stz" aria-label="'+Math.round(v)+' of 5">'+'★'.repeat(Math.round(v))+'<span class="off">'+'★'.repeat(5-Math.round(v))+'</span></span>';
 function newCo(k,lv){const sty=Object.keys(k==='oc'?OC_STY:DC_STY);return{k,n:newName(),sty:pickOf(sty),lv:cl(lv,1,5),age:RI(31,58)}}
 const coName=c=>(c.k==='oc'?OC_STY:DC_STY)[c.sty][0];
@@ -121,3 +121,33 @@ vGames=function(t,mine){const op=mine&&(mine[0]===S.team?mine[1]:mine[0]),H=S.hc
 const coHB=k=>B&&B.hc&&B.hc.co&&B.hc.co[k]?(B.hc.co[k].lv-3)*3:0;
 function coPick(){const c=B&&B.hc&&B.me===S.team&&B.hc.co;if(!c)return-1;if(B.them>B.us+3&&c.dc)return 2;return c.oc&&c.oc.sty==='grd'?0:c.oc?1:-1}
 function coHalf(){const k=coPick();if(k<0)return'';const c=B.hc.co,q=k===2?c.dc:c.oc;return' '+lname(q)+(k===2?' wants to tighten up the defense.':k===0?' wants to pound the rock.':' wants to open it up.')}
+
+/* ---- the coordinator market: hire free agents, fire your own, poach from other programs ---- */
+const CO_BASE={hs:[60,10],col:[62,9],pro:[72,6]};
+function coAt(id,k){S.coX=S.coX||{};const key=id+':'+k;if(!S.coX[key]){const[b,s]=CO_BASE[TEAMS[id].stage]||[62,9],q=newCo(k,1.3+(rat(id)-b)/s+gs()*.45);q.team=id;S.coX[key]=q}return S.coX[key]}
+function coFA(){if(!S.coFA||S.coFA.s!==S.season)S.coFA={s:S.season,oc:coCands('oc'),dc:coCands('dc')};return S.coFA}
+const poachChance=q=>cl(.5+(S.hc.rep-50)*.008+(rat(S.team)-rat(q.team))*.025+(fac('stad')-3)*.05-(q.lv-3)*.07,.08,.9);
+const poachFee=q=>Math.round(coSal(q)*.6/100)*100,buyout=q=>Math.round(coSal(q)*.5/100)*100;
+function targets(k){const st=S.stage;return idsOf(st).filter(i=>i!==S.team).map(i=>coAt(i,k)).sort((a,b)=>b.lv-a.lv).slice(0,6)}
+function mkCard(q,btn,tid,note){return`<div class="pr co">${jers(team(tid||S.team),'',64,q)}<span class="pn_"><b>${esc(q.n)}</b><small>${coRole(q.k)}, ${q.age}${tid&&tid!==S.team?', '+esc(TEAMS[tid].name):''}. ${esc(coName(q))}: ${esc(coWhat(q))}.${note?' '+note:''}</small></span><span class="end">${stars5(q.lv)}<small>${money(coSal(q))} a year</small>${btn||''}</span></div>`}
+async function letGo(k,why){const c=S.hc.co,q=c[k];if(!q)return;const P=prog(),f=buyout(q);P.bank-=f;S.hc.mor=cl(S.hc.mor-3,15,96);c[k]=null;feed('Coaching Carousel',team(S.team).name+(why||' part ways with ')+coRole(k).toLowerCase()+' '+q.n+'.');reRate()}
+async function fireCo(k){const q=S.hc.co[k];if(!q)return;if(await ask('Fire '+q.n+'?',`<p>You owe him ${money(buyout(q))} to go away, and the locker room won’t love it. Your ${k==='oc'?'offense':'defense'} plays worse until you hire someone.</p>`,['Fire him','Keep him'])!==0)return;await letGo(k);Snd.play('bad');toast(q.n+' is out.');save();coachHub()}
+async function hireFA(k,i){const L=coFA()[k],q=L[i],c=S.hc.co;if(!q)return;if(c[k]&&await ask('Replace '+c[k].n+'?',`<p>${esc(q.n)} takes over your ${k==='oc'?'offense':'defense'}. Letting ${esc(c[k].n)} go costs ${money(buyout(c[k]))}.</p>`,['Make the change','Never mind'])!==0)return;if(c[k])await letGo(k);L.splice(i,1);c[k]=q;reRate();Snd.play('good');toast(q.n+' will run your '+(k==='oc'?'offense':'defense')+'.');save();coachHub()}
+async function poach(id,k){const q=coAt(id,k),c=S.hc.co,P=prog(),ch=poachChance(q),fee=poachFee(q);S.coTry=S.coTry||{};if(S.coTry[id+':'+k]===S.season)return;
+ if(await ask('Go after '+q.n+'?',`<p>He runs the ${k==='oc'?'offense':'defense'} at ${esc(TEAMS[id].name)}. It will take a raise and ${money(fee)} to buy him out of his deal.</p><p style="margin-top:10px"><b>About ${Math.round(ch*100)}% he says yes.</b> If he turns you down, he won’t take your call again this season.</p>${c[k]?`<p class="mut" style="margin-top:10px">If he comes, ${esc(c[k].n)} is out, and that costs ${money(buyout(c[k]))}.</p>`:''}`,['Make the call','Leave it'])!==0)return;
+ if(Math.random()<ch){P.bank-=fee;if(c[k])await letGo(k,' move on from ');const nq={...q,pm:1.25};delete nq.team;c[k]=nq;const[b,s]=CO_BASE[TEAMS[id].stage]||[62,9];S.coX[id+':'+k]=Object.assign(newCo(k,q.lv-.9),{team:id});S.hc.rep=cl(S.hc.rep+1.5,1,100);feed('Coaching Carousel',q.n+' leaves '+TEAMS[id].name+' to run the '+(k==='oc'?'offense':'defense')+' for '+team(S.team).name+'.');reRate();Snd.play('td');await ask('He’s coming',`<p>${esc(q.n)} is your new ${coRole(k).toLowerCase()}. ${esc(TEAMS[id].name)} are not happy about it.</p>`,['Welcome aboard'])}
+ else{S.coTry[id+':'+k]=S.season;Snd.play('bad');await ask('He’s staying',`<p>${esc(q.n)} thanked you for the call. He’s staying at ${esc(TEAMS[id].name)}.</p>`,['Okay'])}
+ save();coachHub()}
+
+vProg=function(){const H=S.hc,P=prog(),c=H.co,sal=(c.oc?coSal(c.oc):0)+(c.dc?coSal(c.dc):0),u=ultNow(),fa=coFA(),T=S.coTry||{},bg=BGS.find(x=>x[0]===H.bg);
+ const slot=k=>c[k]?mkCard(c[k],`<button class="alt sm" data-fire="${k}">Fire</button>`):`<div class="pr co empty"><span class="pn_"><b>Nobody at ${coRole(k).toLowerCase()}</b><small>Your ${k==='oc'?'offense':'defense'} is playing worse until you hire someone below.</small></span></div>`;
+ const poachRow=k=>targets(k).map(q=>{const key=q.team+':'+k,no=T[key]===S.season;return mkCard(q,no?'<small class="mut">Said no this year</small>':`<button class="go sm" data-poach="${key}">Poach, ${Math.round(poachChance(q)*100)}%</button>`,q.team)}).join('');
+ return`<header class="ph"><h1>The program</h1><p>${money(P.bank)} in the bank. Coordinators cost ${money(sal)} a year. ${P.rev?'Last year '+money(P.rev)+' came in.':'That’s your starting budget. Winning and a bigger stadium bring in more.'}</p></header>
+ ${u?`<section class="sec warn"><h2>Win ${u.need} of your last ${u.left}</h2><p>${u.w>=u.need?'Done. You saved your job.':'You have '+u.w+'. '+esc(boss())+' is counting.'}</p></section>`:''}
+ <section class="sec hcard"><div class="pr co" style="border:0">${jers(team(S.team),'',96,{me:1})}<span class="pn_"><b style="font-size:22px">${esc(H.name)}</b><small>Head coach, ${S.cr[0]}-${S.cr[1]} career${bg?'. '+esc(bg[1]):''}. ${esc(repWord(H.rep))} reputation.</small></span><span class="end"><button class="alt sm" id="hcBio">Your profile</button><button class="alt sm" id="hcEd">Edit your coach</button></span></div></section>
+ <div class="cols"><section class="sec"><h2>Your coordinators</h2><div class="prs one">${slot('oc')}${slot('dc')}</div><p class="mut">Better coordinators raise your team in every game, and their style pays off on the calls that fit it. Firing one costs half a year’s pay.</p></section>${facHTML()}</div>
+ <section class="sec"><div class="hd"><h2>Coordinators looking for work</h2><span class="mut">Hire now, start this week</span></div><div class="prs one">${['oc','dc'].flatMap(k=>fa[k].map((q,i)=>mkCard(q,`<button class="alt sm" data-fa="${k}${i}">Hire</button>`))).join('')||'<p class="mut">Everyone good got snapped up. More will be out there next season.</p>'}</div></section>
+ <section class="sec"><div class="hd"><h2>Poach from other programs</h2><span class="mut">The best coordinators at other ${S.stage==='pro'?'teams':'schools'}</span></div><p class="mut">Costs a buyout and a 25% raise. A bigger reputation, a better team and a better stadium make them likelier to say yes.</p><div class="cols"><div class="prs one">${poachRow('oc')}</div><div class="prs one">${poachRow('dc')}</div></div></section>`};
+bindProg=function(){$('#view').onclick=e=>{const u=e.target.closest('[data-up]'),f=e.target.closest('[data-fire]'),h=e.target.closest('[data-fa]'),p=e.target.closest('[data-poach]');
+ if(u)facBuy(u.dataset.up,coachHub);else if(f)fireCo(f.dataset.fire);else if(h)hireFA(h.dataset.fa.slice(0,2),+h.dataset.fa.slice(2));else if(p){const[id,k]=p.dataset.poach.split(':');poach(id,k)}
+ else if(e.target.closest('#hcBio'))showMe();else if(e.target.closest('#hcEd'))editMe()}};
