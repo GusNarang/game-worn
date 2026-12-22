@@ -140,7 +140,7 @@ function hlList(){if(!S.sea)return[];if(mP()){const g=S.sea.games.at(-1);if(!g)r
    if(!L.length)L.push(['run','Doing the job',`${n} graded ${g.gr} against ${team(g.opp).name}.`])}
   return L.slice(0,3).map((h,i)=>[...h,seed+i])}
  const g=S.clog[0];if(!g||g.s!==S.season)return[];const won=g.u>g.v,seed=g.s+g.w+g.o,y=k=>8+mH(seed,k)%50;return[['pass',`${y('a')}-yard touchdown`,`${team(S.team).nick} hit the big one against ${team(g.o).name}.`],['run',won?'The stop':'Their answer',won?'Your defense holds on fourth down.':team(g.o).nick+' break a long run.'],['pass','Final: '+g.u+'-'+g.v,won?'Handshake at midfield. Your team gets the win.':'A long walk to the locker room.']].map((h,i)=>[...h,seed+i])}
-function hlHTML(){const L=hlList();if(!L.length)return'';return`<section class="sec"><h2>Highlights from last game</h2><div class="hls">${L.map(([k,t,d,s])=>`<div class="hl">${hlSVG(s,k)}<b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div></section>`}
+function hlHTML(){const L=hlList();if(!L.length)return'';return`<section class="sec"><h2>Highlights from last game</h2><div class="hls">${L.map(([k,t,d,s])=>`<div class="hlc">${hlSVG(s,k)}<b>${esc(t)}</b><span>${esc(d)}</span></div>`).join('')}</div></section>`}
 
 /* ================= Hall of Fame night ================= */
 async function hofNight(nm,cm){const yr=S.season+5;let face='';try{face=`<img class="hof_f" src="${meFace()}" alt="">`}catch(e){}
