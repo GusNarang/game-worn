@@ -734,3 +734,4 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 @media(max-width:640px){.vnh{left:10px;top:10px;padding:12px 14px}.vnh ul{display:none}.vnhint{display:none}.vnb{bottom:10px}.vnc button{padding:8px 9px;font-size:12.5px}.vnsel span{display:none}}
 .sact .row .vngo{margin-top:0;padding:6px 12px 6px 9px}.sact .row .vngo svg{width:22px;height:22px}.sact .row .vngo b{font-size:13.5px}
 .npg.npg1{grid-template-columns:1fr}
+.dch .rvtag{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#c8102e;color:#fff;padding:1px 6px;border-radius:4px;margin-right:6px}
