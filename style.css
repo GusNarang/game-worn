@@ -752,3 +752,30 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 .lkkids{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.lkkids button{flex:1 1 140px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;cursor:pointer}
 .lkkids button.on{border-color:#f2c14e;background:rgba(242,193,78,.12)}.lkkids b{display:block}.lkkids small{font-size:12px;opacity:.7}
 .lfkid .lfm{justify-self:stretch;width:100%}.lfkid .lfa.lfsm{justify-self:stretch}
+/* coaching tree tab */
+.trst{margin-bottom:6px}
+.trc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--tp) 28%,rgba(20,22,28,.92)),rgba(20,22,28,.92));border:1px solid rgba(255,255,255,.12);text-align:left;min-width:0}
+.trc b{display:block;font-family:var(--d);font-size:19px;letter-spacing:.02em}.trc small{display:block;font-size:12.5px;opacity:.75;line-height:1.35}
+.trc.root{border-color:var(--ts);box-shadow:0 0 0 1px var(--ts),0 10px 30px rgba(0,0,0,.35);padding:16px 20px}.trc.root b{font-size:24px}
+.trc.out{opacity:.62;filter:saturate(.4)}
+.trc.small{padding:8px 12px}.trc.small b{font-size:15px}
+.trroots{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.trar{width:18px;height:2px;background:rgba(255,255,255,.3);position:relative}.trar::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:rgba(255,255,255,.4)}
+.trw{display:flex;flex-direction:column;align-items:center}
+.trtop{position:relative;padding-bottom:22px}.trw:has(.trkids) .trtop::after{content:'';position:absolute;left:50%;bottom:0;width:2px;height:22px;background:rgba(255,255,255,.3)}
+.trkids{list-style:none;margin:0;padding:22px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:18px 14px;position:relative;width:100%}
+.trkids::before{content:'';position:absolute;top:0;left:12%;right:12%;height:2px;background:rgba(255,255,255,.3)}
+.trkids>li{position:relative;flex:0 1 300px}.trkids>li::before{content:'';position:absolute;top:-22px;left:50%;width:2px;height:22px;background:rgba(255,255,255,.3)}
+.trkids>li:only-child{flex-basis:340px}.trkids:has(>li:only-child)::before{display:none}
+.trnone{max-width:520px;text-align:center}
+.trnxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.trnx{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}.trnx.empty{display:block;opacity:.7}
+.trnx b{display:block}.trnx small{display:block;font-size:12.5px;opacity:.75}.trnx small.ok{color:#5fe39b;opacity:1}
+.trbar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:visible}.trbar i{display:block;height:100%;border-radius:4px;background:#f2c14e}.trbar em{position:absolute;top:-3px;width:2px;height:14px;background:#fff;opacity:.6}
+@media (max-width:640px){.trkids{flex-direction:column;align-items:stretch;padding:0 0 0 18px;gap:12px}.trkids::before{top:0;bottom:30px;left:0;right:auto;width:2px;height:auto}.trkids>li{flex:none}.trkids>li::before{top:50%;left:-18px;width:18px;height:2px}.trtop{align-self:flex-start}.trw:has(.trkids) .trtop::after{left:18px}.trw{align-items:stretch}}
+/* the coach's eight tabs: on mid-width screens they sit in a bottom bar so they never run into the header */
+@media(min-width:941px) and (max-width:1450px){
+ .hub:has(nav>button:nth-child(8)) nav{top:auto;bottom:0;left:0;right:0;transform:none;justify-content:center;gap:clamp(6px,1.4vw,22px);background:color-mix(in srgb,var(--bg) 94%,#fff);border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom)}
+ .hub:has(nav>button:nth-child(8)) nav button{font-size:18px;padding:14px 8px;min-height:52px}
+ .hub:has(nav>button:nth-child(8)) nav button[aria-current=page]:after{top:-1px;bottom:auto}
+ .hub:has(nav>button:nth-child(8)) .view{padding-bottom:80px}}
+@media(min-width:641px){.trkids::before{display:none}.trkids>li::after{content:'';position:absolute;top:-22px;left:-8px;right:-8px;height:2px;background:rgba(255,255,255,.3)}.trkids>li:first-child::after{left:50%}.trkids>li:last-child::after{right:50%}.trkids>li:only-child::after{display:none}}

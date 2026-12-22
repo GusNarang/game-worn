@@ -148,7 +148,7 @@ let lgBusy=0;
 const LcoachHub=coachHub;
 coachHub=function(){LcoachHub();if(!S||S.mode!=='coach'||S.ret||S.os)return;const v=$('#view');
  try{const mine=cGames().find(g=>g.includes(S.team));if(ctab==='games'&&mine&&!S.sea.over){const o=mine[0]===S.team?mine[1]:mine[0],inf=document.querySelector('.hero .inf');if(inf){const rv=document.querySelector('.hero .riv');if(rv&&isRiv(S.team,o))rv.textContent='For the '+tName(S.team,o).replace(/^The /,'');const m=treeOf(o);if(m)inf.insertAdjacentHTML('beforeend',`<p class="trl">Their head coach, ${esc(m.n)}, used to run your ${m.k==='oc'?'offense':'defense'}.</p>`);if(banned()&&S.sea.post==null)inf.insertAdjacentHTML('beforeend','<p class="trl">Postseason ban. These games are for pride.</p>')}}}catch(e){}
- if(ctab==='log'&&v){v.querySelector('.pad').insertAdjacentHTML('beforeend',treeHTML()+standHTML()+`<div class="row"><button class="alt" id="ccard">Make your career card</button></div>`);bindStand(v);$('#ccard').onclick=careerCard}
+ if(ctab==='log'&&v){v.querySelector('.pad').insertAdjacentHTML('beforeend',standHTML()+`<div class="row"><button class="alt" id="ccard">Make your career card</button></div>`);bindStand(v);$('#ccard').onclick=careerCard}
  if(ctab==='prog'&&v){v.querySelector('.pad').insertAdjacentHTML('beforeend',caseHTML()+ncHTML())}
  if(ctab==='games'&&!lgBusy&&!modal.innerHTML&&!S.pop){
   if(S.fpq&&S.fpq.length){lgBusy=1;setTimeout(async()=>{const id=S.fpq.shift();save();await showPaper(id);lgBusy=0;coachHub()},150)}
