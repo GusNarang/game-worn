@@ -70,7 +70,7 @@ for(const k in OSTEP)OSTEP[k].splice(OSTEP[k].indexOf('jobs')+1,0,'staff');
 const _osRun=osRun;
 osRun=function(){if(S.os&&S.os.s==='staff')return osStaff();return _osRun()};
 function coCands(k){const H=S.hc,b=cl(1.6+(H.rep-25)/28+(fac('stad')-3)*.15,1.2,4.3);return[...Array(4)].map((_,i)=>newCo(k,i===3?1.5:b+gs()*.7)).sort((a,b)=>b.lv-a.lv)}
-function coCard(q,btn){return`<div class="pr co"><span class="pn_"><b>${esc(q.n)}</b><small>${coRole(q.k)}, ${q.age}. ${esc(coName(q))}: ${esc(coWhat(q))}.</small></span><span class="end">${stars5(q.lv)}<small>${money(coSal(q))} a year</small>${btn||''}</span></div>`}
+function coCard(q,btn){return`<div class="pr co">${jers(team(S.team),'',78,q)}<span class="pn_"><b>${esc(q.n)}</b><small>${coRole(q.k)}, ${q.age}. ${esc(coName(q))}: ${esc(coWhat(q))}.</small></span><span class="end">${stars5(q.lv)}<small>${money(coSal(q))} a year</small>${btn||''}</span></div>`}
 function osStaff(){const o=S.os,H=S.hc,P=prog(),c=H.co;o.cand=o.cand||{};for(const k of['oc','dc'])if(!c[k]&&!o.cand[k])o.cand[k]=coCands(k);save();
  const sal=(c.oc?coSal(c.oc):0)+(c.dc?coSal(c.dc):0),slot=k=>{const q=c[k];if(q)return coCard(q,`<button class="alt sm" data-fire="${k}">Replace</button>`);return`<p class="mut">Nobody calls your ${k==='oc'?'offense':'defense'} yet. Pick one:</p>`+o.cand[k].map((x,i)=>coCard(x,`<button class="go sm" data-hire="${k}${i}">Hire</button>`)).join('')};
  osPage('Your staff and your building',`${esc(team(S.team).name)} have ${money(P.bank)} in the bank after ${money(P.rev||0)} came in this year.${o.debt?' You spent more than you had, and '+esc(boss().toLowerCase())+' noticed.':''}`,

@@ -80,7 +80,7 @@ const _gradeYear2=gradeYear;
 gradeYear=function(){logLH();return _gradeYear2()};
 
 /* ---- the Hall of Fame ---- */
-function hofHead(){if(S.hof<50)return'';const t=team(S.team),tr=S.tro.filter(x=>x[0]!=='Hall of Fame');return`<div class="row" style="flex-wrap:nowrap;gap:18px;margin-bottom:14px">${jers(t,S.num,110)}<div><div class="huge num">${esc(String(S.num))}</div><p>Class of ${S.season+5}. Retired at ${esc(t.name)}.</p></div></div>${tr.length?`<p><b>${tr.length} troph${tr.length===1?"y":"ies"}.</b> ${esc([...new Set(tr.map(x=>x[0]))].slice(0,6).join(', '))}.</p>`:''}`}
+function hofHead(){if(S.hof<50)return'';const t=team(S.team),tr=S.tro.filter(x=>x[0]!=='Hall of Fame');return`<div class="row" style="flex-wrap:nowrap;gap:18px;margin-bottom:14px">${jers(t,S.num,110,{me:1})}<div><div class="huge num">${esc(String(S.num))}</div><p>Class of ${S.season+5}. Retired at ${esc(t.name)}.</p></div></div>${tr.length?`<p><b>${tr.length} troph${tr.length===1?"y":"ies"}.</b> ${esc([...new Set(tr.map(x=>x[0]))].slice(0,6).join(', '))}.</p>`:''}`}
 
 /* ---- your agent: picked once you go pro, paid on every deal after ---- */
 const AGT=[['sh','A shark','Squeezes every dollar out of a deal. Front offices hate him',1.12,{coach:-3}],['bg','A big agency','Solid deals and good connections',1.05,{fame:3}],['fr','Your uncle','Cheap and loyal. You leave money on the table',.94,{mor:6}]];
