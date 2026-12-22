@@ -137,7 +137,7 @@ function coachHome(quiet){S=null;const sv=coachSave(),ok=sv&&!sv.ret,one=!!cOne;
  if(one)$('#qG').onclick=async()=>{if(cq.me===cq.op)return toast('Pick two different teams');const hm=cq.v!=='away';await coachGame({h:hm?cq.me:cq.op,a:hm?cq.op:cq.me,me:cq.me,neu:cq.v==='neu'});coachHome()};
  else $('#sN').onclick=async()=>{if(ok&&await ask('Start over?','<p>Your career at '+esc(TEAMS[sv.team].name)+' will be replaced.</p>',['Start a new career','Go back']))return;newCoach(cq.name.trim(),cq.bg,cq.sst,cq.steam);S.look={...cq.look};S.diff=cq.diff||'normal';reRate();save();coachHub()};
  mark();pv()}
-function newCoach(name,bg,st,id){S={v:2,mode:'coach',name:name||'Coach Rivers',pos:'QB',at:{spd:60,str:60,skl:60,agi:60,iq:60},stage:st,team:id,year:1,season:2026,age:40,fame:0,chem:50,coach:50,mor:60,gpa:4,cash:0,own:[],inj:0,feed:[],rats:{},colors:{},tro:[],deals:[],res:{},cr:[0,0],clog:[],hof:0,news:[],plan:null};S.hc=newHC(S.name,bg,id);S.ros=makeRos(id,rat(id));reRate();newSeason();setGoals();save();ctab='games'}
+function newCoach(name,bg,st,id,yr){S={v:2,mode:'coach',name:name||'Coach Rivers',pos:'QB',at:{spd:60,str:60,skl:60,agi:60,iq:60},stage:st,team:id,year:1,season:yr||2026,age:40,fame:0,chem:50,coach:50,mor:60,gpa:4,cash:0,own:[],inj:0,feed:[],rats:{},colors:{},tro:[],deals:[],res:{},cr:[0,0],clog:[],hof:0,news:[],plan:null};S.hc=newHC(S.name,bg,id);S.ros=makeRos(id,rat(id));reRate();newSeason();setGoals();save();ctab='games'}
 /* ---- weekly hub ---- */
 let ctab='games',cconf='';
 const cGames=()=>{const s=S.sea,p=s.post;return s.over?[]:p?p.pairs:s.weeks[s.wk]},gk=g=>g[0]+'|'+g[1];

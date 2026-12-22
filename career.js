@@ -18,7 +18,7 @@ const yrName=()=>S.stage==='pro'?(S.year===1?'Rookie':'Year '+S.year):(S.rs&&S.s
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 
 function newCareer(d){const base=d.build==='speed'?{spd:5,agi:3,str:-4}:d.build==='power'?{str:7,spd:-3,agi:-2,skl:1}:{skl:4,iq:4,spd:-2};const at={};AK.forEach((k,i)=>at[k]=47+POS[d.pos].w[i]*1.5+(base[k]||0)+R0(-1,1));
- S={v:1,name:d.name.trim()||'Jay Rivers',num:+d.num||POS[d.pos].num,pos:d.pos,skin:d.skin,build:d.build,bulk:{speed:.93,power:1.12,tech:1}[d.build]*(d.pos==='DL'?1.14:d.pos==='LB'||d.pos==='TE'?1.06:1),at,stage:'hs',team:d.team,year:1,season:2026,age:14,fame:3,chem:50,coach:50,mor:70,gpa:3.1,cash:200,own:[],inj:0,feed:[],rats:{},colors:{},career:{hs:{},col:{},pro:{}},hist:[],tro:[],offers:[],deals:[],games:0,hof:0};
+ S={v:1,name:d.name.trim()||'Jay Rivers',num:+d.num||POS[d.pos].num,pos:d.pos,skin:d.skin,build:d.build,bulk:{speed:.93,power:1.12,tech:1}[d.build]*(d.pos==='DL'?1.14:d.pos==='LB'||d.pos==='TE'?1.06:1),at,stage:'hs',team:d.team,year:1,season:d.season||2026,age:14,fame:3,chem:50,coach:50,mor:70,gpa:3.1,cash:200,own:[],inj:0,feed:[],rats:{},colors:{},career:{hs:{},col:{},pro:{}},hist:[],tro:[],offers:[],deals:[],games:0,hof:0};
  newSeason();feed('Friday Night Wire',S.name+' makes varsity at '+team(S.team).name+' as a '+YR[0].toLowerCase()+'.');save()}
 const look=()=>{const g={};['visor','cleats','sleeves','towel','chain','goldmask'].forEach(k=>g[k]=S.own.includes(k)&&!(S.off_gear||[]).includes(k));return{num:S.num,skin:S.skin,gear:g,bulk:S.bulk}};
 function feed(w,h){S.feed.unshift({w,h,l:Math.round((S.fame+4)*R0(30,240)),d:S.season+', '+(S.sea?weekName():'preseason')});S.feed.length=Math.min(S.feed.length,40)}

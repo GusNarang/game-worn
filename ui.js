@@ -145,3 +145,9 @@ function stock(){const v=ovr()+(S.comb||0)+S.fame*.03+(S.pos==='K'?-15:S.pos==='
 
 /* ---- boot ---- */
 (async()=>{try{await Promise.race([Promise.all([document.fonts.load('800 60px "Barlow Condensed"'),document.fonts.load('700 60px "Barlow Condensed"'),document.fonts.load('500 16px "Barlow"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}try{await Engine.init(p=>{const b=$('#tbtn .go');if(b)b.textContent='Loading, '+Math.round(p*100)+'%'})}catch(e){console.error(e)}titleScreen()})();
+/* one question at a time: a new popup waits for the open one, and a question that something else covered comes back when that closes, so no answer is ever lost */
+(function(){const A0=ask,W=ms=>new Promise(r=>setTimeout(r,ms));let cur=null;
+ const live=()=>cur&&!cur.done;
+ ask=function(h,body,opts,o){return new Promise(async res=>{let n=0;while(live()&&n++<6000){if(!cur.el||!cur.el.isConnected){if(!modal.innerHTML.trim())cur.show()}await W(60)}
+  const me={done:0};me.show=()=>{const p=A0(h,body,opts,o);me.el=modal.firstElementChild;p.then(v=>{if(me.done)return;me.done=1;if(cur===me)cur=null;res(v)})};cur=me;me.show()})};
+ try{new MutationObserver(()=>{if(live()&&(!cur.el||!cur.el.isConnected)&&!modal.innerHTML.trim())setTimeout(()=>{if(live()&&(!cur.el||!cur.el.isConnected)&&!modal.innerHTML.trim())cur.show()},30)}).observe(modal,{childList:true})}catch(e){}})();

@@ -4,8 +4,10 @@
 
 /* ---- pop-ups waiting for the next time the hub draws: S.pops = [{t,b,fx} | {ev}] ---- */
 const popQ=p=>{(S.pops=S.pops||[]).push(p)};
+/* popups only open over the main tabbed page, never over a recap, show or game screen (closing one redraws the page) */
+const onHub=()=>!!document.querySelector("#app nav")&&!document.getElementById("arn");
 let popBusy=0;
-async function showPop(){if(popBusy||!S||!S.pops||!S.pops.length)return;popBusy=1;const p=S.pops.shift();save();
+async function showPop(){if(popBusy||!S||!S.pops||!S.pops.length||!onHub())return;popBusy=1;const p=S.pops.shift();save();
  if(p.ev!=null)await lifeEvent(p.ev);else{if(p.fx)apply(p.fx);save();await ask(p.t,p.b+(p.fx?`<p class="mut">${fxText(p.fx)}</p>`:''),[p.ok||'Okay'])}
  popBusy=0;hub()}
 const _hub=hub;
@@ -89,7 +91,7 @@ async function pickAgent(){if(S.agent)return;const i=await ask('Pick an agent','
 const _freeAgency=freeAgency;
 freeAgency=async function(){await pickAgent();const c0=S.con;await _freeAgency();if(S.con&&S.con!==c0&&agM()!==1){S.con.sal=+(S.con.sal*agM()).toFixed(1);S.cash+=Math.round(S.con.sal*3e5*(agM()-1));save();hub()}};
 const _showPop=showPop;
-showPop=async function(){if(!popBusy&&S&&S.stage==='pro'&&!S.agent&&!S.retired){popBusy=1;await pickAgent();popBusy=0;hub();return}return _showPop()};
+showPop=async function(){if(!popBusy&&onHub()&&S&&S.stage==='pro'&&!S.agent&&!S.retired){popBusy=1;await pickAgent();popBusy=0;hub();return}return _showPop()};
 const _hub2=hub;
 hub=function(){_hub2();if(S&&!S.retired&&S.mode!=='coach'&&tab==='week'&&S.stage==='pro'&&!S.agent&&!busy&&!popBusy)setTimeout(showPop,60)};
 
