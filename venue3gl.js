@@ -483,30 +483,94 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
  for(const z of[-29.6,29.6]){const b=new T.Mesh(new T.BoxGeometry(34,.45,.8),M({color:0x2b2d33}));b.position.set(0,.35,z);b.castShadow=true;scn.add(b)}}
 
 /* a high school stadium: track, bleachers, press box, light poles, scoreboard, the school */
-function vgHS(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,Ls=92,Rr=40,W=10.7,per=2*Ls+2*Math.PI*Rr;
+function vgHS(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,Ls=92,Rr=40,W=10.7,per=2*Ls+2*Math.PI*Rr,nick=(t.nick||t.name||'').toUpperCase(),h0=pgH(v.id+'hs');
+ /* every school is a little different: stands dug into a hillside (common in western PA), aluminum bleachers, or an old covered concrete grandstand */
+ const sty=['hill','alu','hill','grand','alu'][h0%5],homeRows=Math.round(Math.max(14,Math.min(28,9+v.cap/420))),visRows=Math.max(9,Math.round(homeRows*.55)),homeLen=Math.round(Math.max(56,Math.min(84,40+v.cap/180)));
  const trk=(u,off)=>{let s=((u%1)+1)%1*per;if(s<Ls)return[-46+s,0,Rr+off,0,1];s-=Ls;const a1=Math.PI*Rr;if(s<a1){const a=Math.PI/2-s/Rr;return[46+(Rr+off)*Math.cos(a),0,(Rr+off)*Math.sin(a),Math.cos(a),Math.sin(a)]}s-=a1;if(s<Ls)return[46-s,0,-(Rr+off),0,-1];s-=Ls;const a=-Math.PI/2-s/Rr;return[-46+(Rr+off)*Math.cos(a),0,(Rr+off)*Math.sin(a),Math.cos(a),Math.sin(a)]};
- const n=160,tb=vgBk(),fb=vgBk();for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,a=trk(u0,0),b=trk(u1,0),c=trk(u1,W),d=trk(u0,W);vgQuad(tb,[[a[0],.06,a[2]],[b[0],.06,b[2]],[c[0],.06,c[2]],[d[0],.06,d[2]]],[[u0*per/10,0],[u1*per/10,0],[u1*per/10,1],[u0*per/10,1]],[0,1,0]);
-  const e=trk(u0,W+1.2),g=trk(u1,W+1.2),ln=Math.hypot(g[0]-e[0],g[2]-e[2]);vgQuad(fb,[[e[0],0,e[2]],[g[0],0,g[2]],[g[0],1.4,g[2]],[e[0],1.4,e[2]]],[[0,0],[ln/.7,0],[ln/.7,1.4/.7],[0,1.4/.7]],[e[3],0,e[4]])}
+ const grass=vgGrassTex(r),grassM=M({map:grass,roughness:.95}),conc=M({map:vgConcTex(r,'#bdb9b0'),roughness:.9}),alu=M({color:0x9aa0a8,metalness:.6,roughness:.4}),dk=M({color:0x2a2c31,roughness:.7});
+ const box=(w,h,d,m,x,y,z,ry)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);if(ry)b.rotation.y=ry;b.castShadow=b.receiveShadow=true;scn.add(b);return b};
+ const label=(txt,w,h,bg,fg,fs)=>{const[c,x]=vgCan(1024,Math.round(1024*h/w));x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';vgFit(x,txt,c.width*.92,c.height*(fs||.62),900);x.fillText(txt,c.width/2,c.height*.54);return vgTex(c)};
+ /* the track, its lane lines, the infield and the field events in the D-zones */
+ const n=160,tb=vgBk(),fb=vgBk(),inf=vgBk();for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,a=trk(u0,0),b=trk(u1,0),c=trk(u1,W),d=trk(u0,W);vgQuad(tb,[[a[0],.06,a[2]],[b[0],.06,b[2]],[c[0],.06,c[2]],[d[0],.06,d[2]]],[[u0*per/10,0],[u1*per/10,0],[u1*per/10,1],[u0*per/10,1]],[0,1,0]);
+  const e=trk(u0,W+1.2),g=trk(u1,W+1.2),ln=Math.hypot(g[0]-e[0],g[2]-e[2]);vgQuad(fb,[[e[0],0,e[2]],[g[0],0,g[2]],[g[0],1.4,g[2]],[e[0],1.4,e[2]]],[[0,0],[ln/.7,0],[ln/.7,1.4/.7],[0,1.4/.7]],[e[3],0,e[4]]);
+  const p=trk(u0,-.3),q=trk(u1,-.3),cx=p[0]>46?46:p[0]<-46?-46:p[0],cx2=q[0]>46?46:q[0]<-46?-46:q[0];vgQuad(inf,[[cx,.025,0],[cx2,.025,0],[q[0],.025,q[2]],[p[0],.025,p[2]]],[[cx/8,0],[cx2/8,0],[q[0]/8,q[2]/8],[p[0]/8,p[2]/8]],[0,1,0])}
  const tt=vgTrackTex();scn.add(vgMesh(tb,M({map:tt,roughness:.9}),false));const ft=vgFenceTex();scn.add(vgMesh(fb,M({map:ft,alphaTest:.5,transparent:false,side:T.DoubleSide,metalness:.6,roughness:.4}),false,false));
- const z0=Rr+W+3,stands=[[-1,17,64,.62],[1,10,44,.42]];let topMax=0;const alu=M({color:0x8d939b,metalness:.6,roughness:.45}),lat=M({map:ft,alphaTest:.5,side:T.DoubleSide,color:0x8a9098,metalness:.5});
- for(const[sg,rows,len,dens]of stands){const zf=sg*z0,dep=rows*.85,zb=sg*(z0+dep),top=1.2+rows*.42,x0=-len/2,x1=len/2,b=vgBk(),fr=vgBk(),sl=Math.hypot(dep,rows*.42);topMax=Math.max(topMax,top);
-  vgQuad(b,[[x0,1.2,zf],[x1,1.2,zf],[x1,top,zb],[x0,top,zb]],[[0,0],[len/22,0],[len/22,sl/29.4],[0,sl/29.4]],[0,1,-sg]);const und=vgBk();vgQuad(und,[[x0,1.1,zf],[x1,1.1,zf],[x1,top-.1,zb],[x0,top-.1,zb]],[[0,0],[len/2,0],[len/2,sl/1.2],[0,sl/1.2]],[0,-1,sg]);{const[uc,ux]=vgCan(64,64);ux.fillStyle='#7d838b';ux.fillRect(0,0,64,64);ux.fillStyle='#4f545b';ux.fillRect(0,0,64,10);ux.fillRect(0,0,6,64);const ut=vgTex(uc);scn.add(vgMesh(und,M({map:ut,metalness:.5,roughness:.5})))}
-  const front=vgBk();vgQuad(front,[[x0,0,zf],[x1,0,zf],[x1,1.2,zf],[x0,1.2,zf]],[[0,0],[1,0],[1,1],[0,1]],[0,0,-sg]);scn.add(vgMesh(front,alu));
-  vgQuad(fr,[[x0,0,zb],[x1,0,zb],[x1,top,zb],[x0,top,zb]],[[0,0],[len/.7,0],[len/.7,top/.7],[0,top/.7]],[0,0,sg]);for(const xx of[x0,x1])vgQuad(fr,[[xx,0,zf],[xx,0,zb],[xx,top,zb],[xx,1.2,zf]],[[0,0],[dep/.7,0],[dep/.7,top/.7],[0,1.2/.7]],[Math.sign(xx),0,0]);
-  scn.add(vgMesh(b,M({map:vgCrowdTex(sg<0?t.p:'#8a8f96',sg<0?t.s:'#ddd',dens,pgH(v.id+sg),true),normalMap:vgSeatNormal(),roughness:.6,metalness:.3})));scn.add(vgMesh(fr,lat,true,false));
-  const rl=new T.Mesh(new T.BoxGeometry(len,.08,.08),alu);rl.position.set(0,top+1,zb);scn.add(rl);
-  if(sg<0){const su=vgSuiteTex(night,r),pb=new T.Mesh(new T.BoxGeometry(30,4.5,5),[M({color:0xe8e6e0}),M({color:0xe8e6e0}),M({color:0xe8e6e0}),M({color:0xe8e6e0}),M(Object.assign({map:su.map,roughness:.2,metalness:.5},su.em?{emissive:0xffffff,emissiveMap:su.em}:{})),M({color:0xe8e6e0})]);
-   pb.position.set(0,top+2.25,zb-sg*2.5);pb.castShadow=true;scn.add(pb);
-   const rf=new T.Mesh(new T.BoxGeometry(32,.5,7),M({color:t.p}));rf.position.set(0,top+4.7,pb.position.z);rf.castShadow=true;scn.add(rf);topMax=Math.max(topMax,top+5)}
-  for(const xx of[-len/2-4,len/2+4]){const H=28,zz=sg*(z0+dep+1);scn.add(vgPole(xx,zz,H,M));const bx=new T.Mesh(new T.BoxGeometry(6,4,.8),[M({color:0x55585e}),M({color:0x55585e}),M({color:0x55585e}),M({color:0x55585e}),vgLampMat(night),M({color:0x55585e})]);bx.position.set(xx,H+1,zz);bx.lookAt(0,0,0);bx.castShadow=true;scn.add(bx);if(night){vgGlow(scn,xx,H+1,zz,30);vgBeam(scn,xx,H+1,zz)}}}
- /* scoreboard */
- const bt=vgBoardTex(v),bm=new T.MeshStandardMaterial({map:bt,emissive:0xffffff,emissiveMap:bt,emissiveIntensity:night?1.2:.9}),dk=M({color:0x24262b}),sx=-(46+Rr+W+14),sb=new T.Mesh(new T.BoxGeometry(1.5,8,17),[bm,dk,dk,dk,dk,dk]);sb.position.set(sx,9,0);sb.castShadow=true;scn.add(sb);for(const z of[-5,5]){const l=new T.Mesh(new T.BoxGeometry(.6,5,.6),dk);l.position.set(sx,2.5,z);scn.add(l)}
- /* the school */
+ scn.add(vgMesh(inf,M({map:grass,roughness:.95,polygonOffset:true,polygonOffsetFactor:2}),false));
+ const tan=M({color:0xd8c08c,roughness:1}),trkM=M({color:0xa8473a,roughness:.9}),blue=M({color:0x2a58a8,roughness:.7});
+ box(16,.06,1.3,trkM,72,.07,-15);box(4,.12,3,tan,82,.08,-15);box(16,.06,1.3,trkM,72,.07,15);box(4,.12,3,tan,82,.08,15);box(5,.9,4,blue,78,.45,0);
+ for(const s of[-1,1])box(.08,1.6,.08,alu,78+s*2.6,.8,-2.2),box(.08,1.6,.08,alu,78+s*2.6,.8,2.2);
+ {const ring=new T.Mesh(new T.RingGeometry(1.07,1.2,32),M({color:0xf4f4f0}));ring.rotation.x=-Math.PI/2;ring.position.set(-76,.09,0);scn.add(ring);const pad=new T.Mesh(new T.CircleGeometry(1.07,32),conc);pad.rotation.x=-Math.PI/2;pad.position.set(-76,.08,0);scn.add(pad);
+  const cage=new T.Mesh(new T.CylinderGeometry(3.2,3.2,4,16,1,true,-2.4,4.8),M({map:ft,alphaTest:.5,side:T.DoubleSide,color:0x30343a}));cage.position.set(-76,2,-12);scn.add(cage)}
+ /* the walkway between the track fence and the stands */
+ for(const sg of[-1,1])box(150,.08,5,conc,0,.04,sg*(Rr+W+3.6));
+ const z0=Rr+W+6;let topMax=0;
+ const stand=(sg,rows,len,kind,home)=>{const zf=sg*z0,dep=rows*.85,rise=rows*.42,zb=sg*(z0+dep),top=1.2+rise,x0=-len/2,x1=len/2,sl=Math.hypot(dep,rise);topMax=Math.max(topMax,top);
+  const seatsM=M({map:vgCrowdTex(home?t.p:'#8a8f96',home?t.s:'#ddd',home?.66:.42,pgH(v.id+sg),true),normalMap:vgSeatNormal(),roughness:.6,metalness:kind==='alu'?.3:0});
+  const b=vgBk();vgQuad(b,[[x0,1.2,zf],[x1,1.2,zf],[x1,top,zb],[x0,top,zb]],[[0,0],[len/22,0],[len/22,sl/29.4],[0,sl/29.4]],[0,1,-sg]);scn.add(vgMesh(b,seatsM));
+  /* aisles with steps and handrails */
+  const stepT=(()=>{const[c,x]=vgCan(32,256);for(let i=0;i<16;i++){x.fillStyle=i%2?'#c9ccd0':'#8e939a';x.fillRect(0,i*16,32,16)}x.fillStyle='#f2d34a';for(let i=0;i<16;i+=2)x.fillRect(0,i*16,32,2);return vgTex(c)})();stepT.repeat.set(1,rows/16);
+  const ai=vgBk(),rail=[],aisles=Math.max(2,Math.round(len/14));for(let k=0;k<=aisles;k++){const ax=x0+len*k/aisles*(k===0?0:k===aisles?1:1);if(k===0||k===aisles)continue;
+   vgQuad(ai,[[ax-.7,1.25,zf],[ax+.7,1.25,zf],[ax+.7,top+.05,zb],[ax-.7,top+.05,zb]],[[0,0],[1,0],[1,1],[0,1]],[0,1,-sg]);rail.push(ax)}
+  scn.add(vgMesh(ai,M({map:stepT,roughness:.6,metalness:kind==='alu'?.5:0,polygonOffset:true,polygonOffsetFactor:-2}),false));
+  const ang=Math.atan2(rise,dep);for(const ax of rail){const c=new T.Mesh(new T.CylinderGeometry(.05,.05,sl,6),alu);c.position.set(ax,(1.2+top)/2+1,(zf+zb)/2);c.rotation.x=sg*(Math.PI/2-ang);scn.add(c)}
+  /* the front wall, with the team's name on the home side, and a rail along the front row */
+  const fw=new T.Mesh(new T.PlaneGeometry(len,1.2),home?M({map:label(`${nick}  ★  ${nick}  ★  ${nick}`,len,1.2,t.p,t.s,.7),roughness:.7}):kind==='alu'?alu:conc);fw.position.set(0,.6,zf-sg*.01);if(sg>0)fw.rotation.y=Math.PI;scn.add(fw);
+  box(len,.07,.07,alu,0,2.25,zf+sg*.3);for(let x=x0;x<=x1;x+=4)box(.06,1,.06,alu,x,1.75,zf+sg*.3);
+  if(kind==='alu'){const lat=M({map:vgFenceTex(),alphaTest:.5,side:T.DoubleSide,color:0x8a9098,metalness:.5}),fr=vgBk();vgQuad(fr,[[x0,0,zb],[x1,0,zb],[x1,top,zb],[x0,top,zb]],[[0,0],[len/.7,0],[len/.7,top/.7],[0,top/.7]],[0,0,sg]);
+    for(const xx of[x0,x1])vgQuad(fr,[[xx,0,zf],[xx,0,zb],[xx,top,zb],[xx,1.2,zf]],[[0,0],[dep/.7,0],[dep/.7,top/.7],[0,1.2/.7]],[Math.sign(xx),0,0]);scn.add(vgMesh(fr,lat,true,false));
+    const und=vgBk();vgQuad(und,[[x0,1.1,zf],[x1,1.1,zf],[x1,top-.1,zb],[x0,top-.1,zb]],[[0,0],[len/2,0],[len/2,sl/1.2],[0,sl/1.2]],[0,-1,sg]);scn.add(vgMesh(und,M({color:0x6d737b,metalness:.5,roughness:.5})));
+    for(let x=x0;x<=x1+.1;x+=6)for(let k=1;k<=3;k++){const zz=zf+(zb-zf)*k/3.2,hh=1.2+rise*k/3.2;box(.15,hh,.15,alu,x,hh/2,zz)}
+    box(len,.08,.08,alu,0,top+1,zb)}
+  else{/* concrete stands: dug into the hillside, or an old covered grandstand */
+    const sideM=conc,end=vgBk();for(const xx of[x0,x1])vgQuad(end,[[xx,0,zf],[xx,0,zb],[xx,top,zb],[xx,1.2,zf]],[[0,0],[1,0],[1,1],[0,1]],[Math.sign(xx),0,0]);scn.add(vgMesh(end,sideM));
+    if(kind==='hill'){const hb=vgBk(),run=top*2.6,zh=zb+sg*run,ex=top*2.2;
+      vgQuad(hb,[[x0-ex,top,zb],[x1+ex,top,zb],[x1+ex+run*.4,0,zh],[x0-ex-run*.4,0,zh]],[[0,0],[len/8,0],[len/8,run/8],[0,run/8]],[0,1,sg]);
+      for(const s of[-1,1]){const xe=s<0?x0:x1;vgQuad(hb,[[xe,1.2,zf],[xe+s*ex,top,zb],[xe+s*(ex+run*.4),0,zh],[xe+s*(ex*1.6),0,zf]],[[0,0],[1,0],[1,1],[0,1]],[s,1,0]);vgQuad(hb,[[xe,0,zf],[xe,1.2,zf],[xe+s*ex*1.6,0,zf],[xe+s*ex*1.6,0,zf]],[[0,0],[1,0],[1,1],[0,1]],[0,1,-sg])}
+      scn.add(vgMesh(hb,grassM));const back=new T.Mesh(new T.BoxGeometry(len,1,.6),conc);back.position.set(0,top+.5,zb);scn.add(back);box(len,.07,.07,alu,0,top+1.4,zb-sg*.2)}
+    else{const bw=vgBk();vgQuad(bw,[[x0,0,zb],[x1,0,zb],[x1,top+7,zb],[x0,top+7,zb]],[[0,0],[len/12,0],[len/12,(top+7)/6],[0,(top+7)/6]],[0,0,sg]);const bt=vgWinTex(r,night,'#8f4e3c');scn.add(vgMesh(bw,M(Object.assign({map:bt.map,roughness:.85},bt.em?{emissive:0xffffff,emissiveMap:bt.em,emissiveIntensity:.5}:{}))));
+      const rf=vgBk(),zr=zf-sg*1.5;vgQuad(rf,[[x0-2,top+7,zb+sg*.5],[x1+2,top+7,zb+sg*.5],[x1+2,top+4.2,zr],[x0-2,top+4.2,zr]],[[0,0],[1,0],[1,1],[0,1]],[0,1,-sg]);scn.add(vgMesh(rf,M({color:new T.Color(vgShade(t.p,-.15)),side:T.DoubleSide,metalness:.3,roughness:.55})));
+      for(let x=x0+2;x<=x1-1;x+=9){const hh=top+4.2+(zr-zf)*0;const c=new T.Mesh(new T.CylinderGeometry(.22,.22,hh,8),M({color:0x40444b,metalness:.5}));c.position.set(x,hh/2,zr);c.castShadow=true;scn.add(c)}topMax=Math.max(topMax,top+7)}}
+  return{zb,top,dep,len}};
+ const H=stand(-1,homeRows,homeLen,sty,true),V=stand(1,visRows,Math.round(homeLen*.7),'alu',false);
+ /* the press box: two stories, the school's name across the front, a camera deck on the roof and a stair tower */
+ {const su=vgSuiteTex(night,r),wall=M({color:0xe8e6e0,roughness:.7}),pw=Math.min(36,24+homeRows*.5),py=H.top+(sty==='grand'?7:0),pz=-(z0+H.dep)+(sty==='grand'?3.5:2.5),glass=M(Object.assign({map:su.map,roughness:.2,metalness:.5},su.em?{emissive:0xffffff,emissiveMap:su.em}:{}));su.map.repeat.set(pw/12,1);
+  const lo=new T.Mesh(new T.BoxGeometry(pw,2.2,5.5),[wall,wall,wall,wall,M({map:label(`HOME OF THE ${nick}`,pw,2.2,t.p,t.s,.66),roughness:.6}),wall]);lo.position.set(0,py+1.1,pz);lo.castShadow=true;scn.add(lo);
+  const up=new T.Mesh(new T.BoxGeometry(pw,3.4,5.5),[wall,wall,M({color:0x8c9097}),wall,glass,wall]);up.position.set(0,py+3.9,pz);up.castShadow=true;scn.add(up);
+  box(pw+1,.3,6.5,M({color:new T.Color(t.p)}),0,py+5.75,pz);for(const xx of[-pw/2,pw/2])box(.08,1,.08,alu,xx,py+6.4,pz+3);box(pw,.07,.07,alu,0,py+6.9,pz+3);box(pw,.07,.07,alu,0,py+6.9,pz-3);
+  for(const xx of[-6,4]){box(1.2,1.4,1,dk,xx,py+6.6,pz+1.5);box(.12,1.2,.12,dk,xx,py+6.1,pz+1.5)}
+  const stx=pw/2+2.5;box(4,py+6,4,M({color:0xd5d3cc,roughness:.8}),stx,(py+6)/2,pz);topMax=Math.max(topMax,py+7)}
+ /* light poles behind both stands, with banks of lamps */
+ const lampT=(()=>{const[c,x]=vgCan(128,96),[e,y]=vgCan(128,96);x.fillStyle='#3d4046';x.fillRect(0,0,128,96);y.fillStyle='#000';y.fillRect(0,0,128,96);for(let i=0;i<4;i++)for(let j=0;j<3;j++){x.fillStyle='#d9dadc';x.beginPath();x.arc(18+i*31,18+j*30,12,0,7);x.fill();y.fillStyle='#fff6e0';y.beginPath();y.arc(18+i*31,18+j*30,12,0,7);y.fill()}return{m:vgTex(c),e:vgTex(e)}})();
+ const lampM=M({map:lampT.m,emissive:night?0xffffff:0,emissiveMap:lampT.e,emissiveIntensity:night?2.4:0,roughness:.4});
+ for(const[sg,S]of[[-1,H],[1,V]])for(const xx of[-S.len/2-5,S.len/2+5,...(S.len>70?[0]:[])]){if(xx===0&&sg<0)continue;const PH=30,zz=sg*(z0+S.dep+(sty==='hill'&&sg<0?S.top*1.4:2));scn.add(vgPole(xx,zz,PH,M));
+  const bx=new T.Mesh(new T.BoxGeometry(7,5,.8),[dk,dk,dk,dk,lampM,dk]);bx.position.set(xx,PH+2,zz);bx.lookAt(0,0,0);bx.castShadow=true;scn.add(bx);box(7.4,.2,.6,dk,xx,PH-.6,zz);if(night){vgGlow(scn,xx,PH+2,zz,34);vgBeam(scn,xx,PH+2,zz)}}
+ /* the scoreboard: the school's name, the clock and score, and local sponsors */
+ {const sx=-(46+Rr+W+14),bt=vgBoardTex(v),[c,x]=vgCan(512,640);x.fillStyle='#1b1d22';x.fillRect(0,0,512,640);x.fillStyle=t.p;x.fillRect(0,0,512,110);x.fillStyle=t.s;x.textAlign='center';x.textBaseline='middle';vgFit(x,nick,470,80,900);x.fillText(nick,256,58);
+  try{x.drawImage(bt.image,10,118,492,300)}catch(e){}const sp=['DAIRY BAR','FEDERAL CREDIT UNION','AUTO BODY','PIZZA & SUBS','HARDWARE','INSURANCE'],pick=k=>sp[(h0+k)%sp.length];
+  for(let k=0;k<2;k++){x.fillStyle=k?'#f2f2ee':'#f5d547';x.fillRect(10+k*251,430,241,90);x.fillStyle='#1b1d22';vgFit(x,pick(k),220,34,800);x.fillText(pick(k),130+k*251,476)}x.fillStyle='#e9e9e4';x.fillRect(10,530,492,100);x.fillStyle=t.p;vgFit(x,pick(2+(h0>>3)%3),460,46,900);x.fillText(pick(2+(h0>>3)%3),256,582);
+  const st=vgTex(c),bm=new T.MeshStandardMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:night?.9:.25,roughness:.5});const sb=new T.Mesh(new T.BoxGeometry(1.5,15,12),[bm,dk,dk,dk,dk,dk]);sb.position.set(sx,11,0);sb.castShadow=true;scn.add(sb);for(const z of[-4,4])box(.7,4,.7,dk,sx,2,z)}
+ /* the gate: brick pillars, an arch with the school's name, a ticket booth and the field house */
+ {const brick=vgWinTex(r,false,'#8f4e3c').map,bm=M({map:brick,roughness:.85}),gx=46+Rr+W+16;for(const z of[-9,-3,3,9])box(2,6,2,bm,gx,3,z);
+  const sign=new T.Mesh(new T.BoxGeometry(1,2.4,20),[M({map:label(`${(t.name||'').toUpperCase()}`,20,2.4,t.p,t.s,.62)}),M({map:label(`HOME OF THE ${nick}`,20,2.4,t.p,t.s,.62)}),dk,dk,dk,dk]);sign.position.set(gx,7.1,0);sign.castShadow=true;scn.add(sign);
+  box(3,3,3,M({color:0xe8e6e0}),gx+2,1.5,-13);box(3.4,.3,3.4,M({color:new T.Color(t.p)}),gx+2,3.15,-13);
+  const fh=new T.Mesh(vgBoxUV(26,7,14,16,32),M({map:brick,roughness:.85}));fh.position.set(96,3.5,-70);fh.castShadow=fh.receiveShadow=true;scn.add(fh);box(27,.6,15,M({color:new T.Color(t.p),metalness:.3}),96,7.3,-70);
+  const fs=new T.Mesh(new T.PlaneGeometry(20,2.2),M({map:label(`${nick} FIELD HOUSE`,20,2.2,'#f1efe8',t.p,.6)}));fs.position.set(96,5.2,-62.9);scn.add(fs);
+  /* a flagpole with the flag */
+  scn.add(vgPole(gx+6,14,16,M));const g=new T.PlaneGeometry(5,3,10,4);g.translate(2.5,0,0);const[fc,fx]=vgCan(190,100);fx.fillStyle='#fff';fx.fillRect(0,0,190,100);for(let i=0;i<13;i+=2){fx.fillStyle='#b22234';fx.fillRect(0,i*100/13,190,100/13)}fx.fillStyle='#3c3b6e';fx.fillRect(0,0,76,54);
+  const fl=new T.Mesh(g,M({map:vgTex(fc),side:T.DoubleSide,roughness:.8}));fl.position.set(gx+6,14.3,14);scn.add(fl);const b0=g.attributes.position.array.slice();ticks.push(now=>{const tt=now/1000,a=g.attributes.position;for(let i=0;i<a.count;i++){const xx=b0[i*3];a.setZ(i,(Math.sin(tt*4+xx*1.3)*.3+Math.sin(tt*2.1+xx)*.1)*(xx/5))}a.needsUpdate=true})}
+ /* concession stand and restrooms */
+ box(12,4,6,M({color:0xeeeeea}),-48,2,-(z0+H.dep+8));box(13,.6,7,M({color:new T.Color(t.p)}),-48,4.3,-(z0+H.dep+8));{const s=new T.Mesh(new T.PlaneGeometry(10,1.2),M({map:label('CONCESSIONS',10,1.2,t.s,t.p,.66)}));s.position.set(-48,3.2,-(z0+H.dep+8)+3.02);scn.add(s)}
+ /* the school, its gym, and the baseball field next door */
  const wt=vgWinTex(r,night,'#8f4e3c'),sm=M(Object.assign({map:wt.map,roughness:.85},wt.em?{emissive:0xffffff,emissiveMap:wt.em,emissiveIntensity:.8}:{})),sch=new T.Mesh(vgBoxUV(40,13,150,16,32),[sm,sm,M({color:0x5b5e63}),sm,sm,sm]);sch.position.set(168,6.5,-10);sch.castShadow=sch.receiveShadow=true;scn.add(sch);
  const gy=new T.Mesh(vgBoxUV(55,18,46,16,32),[sm,sm,M({color:0x5b5e63}),sm,sm,sm]);gy.position.set(160,9,-110);gy.castShadow=true;scn.add(gy);
- const cs=new T.Mesh(new T.BoxGeometry(10,4,6),M({color:0xeeeeea}));cs.position.set(-48,2,-62);cs.castShadow=true;scn.add(cs);const cr=new T.Mesh(new T.BoxGeometry(11,.6,7),M({color:t.p}));cr.position.set(-48,4.3,-62);scn.add(cr);
- blocked.push((x,z,p)=>Math.abs(x)<118+p&&Math.abs(z)<82+p,(x,z,p)=>x>140-p&&x<196+p&&z>-140-p&&z<70+p);
- return{ext:110,outMax:44,topMax,dome:false,hs:true,dL:14,dA:0,rake:.5}}
+ {const[c,x]=vgCan(1024,1024);x.drawImage(grass.image,0,0,1024,1024);const S=1024/130,hx=512,hz=980;x.fillStyle='#b98a5a';x.beginPath();x.moveTo(hx,hz);x.arc(hx,hz,95*S/2,-Math.PI*.75,-Math.PI*.25);x.closePath();x.fill();
+  x.fillStyle='#4e7a38';x.beginPath();x.moveTo(hx,hz-12*S);x.lineTo(hx+19*S,hz-31*S);x.lineTo(hx,hz-50*S);x.lineTo(hx-19*S,hz-31*S);x.closePath();x.fill();x.fillStyle='#b98a5a';x.beginPath();x.arc(hx,hz-30*S,4*S,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(hx,hz);x.lineTo(hx-hz,0);x.moveTo(hx,hz);x.lineTo(hx+hz,0);x.stroke();x.fillStyle='#fff';for(const[a,b]of[[0,0],[19,-19],[0,-38],[-19,-19]])x.fillRect(hx+a*S-6,hz+b*S-12*S-6,12,12);
+  const bf=new T.Mesh(new T.PlaneGeometry(130,130),M({map:vgTex(c),roughness:.95}));bf.rotation.x=-Math.PI/2;bf.rotation.z=Math.PI/2;bf.position.set(-215,.05,0);bf.receiveShadow=true;scn.add(bf);
+  const fence=vgBk();for(let k=0;k<24;k++){const a0=-Math.PI*.25+k/24*Math.PI*.5,a1=-Math.PI*.25+(k+1)/24*Math.PI*.5,R=95,p=[-150-R*Math.cos(a0),R*Math.sin(a0)],q=[-150-R*Math.cos(a1),R*Math.sin(a1)];vgQuad(fence,[[p[0],0,p[1]],[q[0],0,q[1]],[q[0],2.4,q[1]],[p[0],2.4,p[1]]],[[0,0],[1,0],[1,1],[0,1]],[1,0,0])}
+  scn.add(vgMesh(fence,M({color:new T.Color(vgShade(t.p,-.35)),side:T.DoubleSide,roughness:.8})));const bs=new T.Mesh(new T.CylinderGeometry(9,9,7,16,1,true,Math.PI*.25,Math.PI*.5),M({map:ft,alphaTest:.5,side:T.DoubleSide,color:0x30343a}));bs.position.set(-150+11,3.5,0);bs.rotation.y=Math.PI;scn.add(bs)}
+ blocked.push((x,z,p)=>Math.abs(x)<124+p&&Math.abs(z)<92+p,(x,z,p)=>x>140-p&&x<196+p&&z>-140-p&&z<70+p,(x,z,p)=>x>-285-p&&x<-140+p&&z>-75-p&&z<75+p);
+ return{ext:115,outMax:48,topMax,dome:false,hs:true,dL:Math.round(homeRows*.85*.7),dA:0,rake:.5}}
 
 /* roads, parking lots full of cars, traffic, street lights, trees, houses, campus or downtown, water and mountains */
 function vgAround(v,scn,M,r,night,ticks,blocked,isBlocked,S){const day_=!VG.dark,T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.f.includes(k),mob=VG.mob,nz=vgVN(pgH(v.id+'nb'));
