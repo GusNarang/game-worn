@@ -108,7 +108,7 @@ function coachHome(quiet){S=null;const sv=coachSave(),ok=sv&&!sv.ret,one=!!cOne;
   ${step('03','Background',`<p class="mut">Where you came up. It shapes what your teams do best.</p><div class="pick" data-g="bg">${BGS.map(([k,n,d])=>`<button data-v="${k}"><span><b>${n}</b><small>${d}.</small></span></button>`).join('')}</div>`)}
   ${step('04','Level',lvl('sst'))}
   ${step('05','First job',`<p class="mut">A weak program is patient. A strong one expects to win right away.</p>${grid('steam',idsOf(cq.sst).filter(i=>!PIAA_IDS.includes(i)))}`)}
-  ${step('06','Difficulty',`<div class="pick b3" data-g="diff">${DIFS.map(([k,n,d])=>`<button data-v="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`)}`;
+  ${step('06','Difficulty',`<div class="pick b4" data-g="diff">${DIFS.map(([k,n,d])=>`<button data-v="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`)}`;
  app.innerHTML=`<main class="screen mk mkc ${quiet?'calm_':''}">${fx}<header class="mkt"><button class="mkbk" id="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6"/></svg>Back</button><span class="mlogo">Fourth <em>&amp;</em> Forever</span><span class="mkk">${one?'Game day':'Coaching career'}</span></header>
  <aside class="pcard" aria-live="polite"><div class="pc" id="pc"></div></aside><div class="mkf form">${form}</div>
  <div class="mkbar"><div class="mks" id="mks"></div><button class="gold" id="${one?'qG':'sN'}">${one?'Kick off':'Take the job'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></button></div></main>`;

@@ -40,4 +40,4 @@ async function coachSimQuiet(mode){if(!S||S.mode!=='coach'||busy)return;busy=tru
 
 /* ---- athletic directors: stingier, quicker to fire, most of all at the top ---- */
 const ADS={hs:{base:9,up:6,dn:8,cap:20,g2:[7,-7],ch:35,fire:20,mid:30,fy:-4},col:{base:6,up:4.5,dn:10,cap:15,g2:[5,-10],ch:30,fire:30,mid:42,fy:-3},pro:{base:6,up:3.5,dn:12,cap:12,g2:[4,-12],ch:30,fire:38,mid:48,fy:-2}};
-const adOf=()=>{const a={...(ADS[S.stage]||ADS.hs)},dv=S.diff==='easy'?-1:S.diff==='hard'?1:0;a.fire+=dv*5;a.mid+=dv*5;a.base-=dv*1.5;return a};
+const adOf=()=>{const a={...(ADS[S.stage]||ADS.hs)},dv=dvOf();a.fire+=dv*5;a.mid+=dv*5;a.base-=dv*1.5;return a};

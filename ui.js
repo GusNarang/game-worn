@@ -43,7 +43,7 @@ function create(){const B=[['speed','Burner','Faster, lighter'],['power','Bruise
   ${step('03','Position',`<div class="pick" data-g="pos">${Object.entries(POS).map(([k,p])=>`<button data-v="${k}"><span><b>${p.n}</b><small>${p.d}</small></span></button>`).join('')}</div>`)}
   ${step('04','Build',`<div class="pick b3" data-g="build">${B.map(b=>`<button data-v="${b[0]}"><span><b>${b[1]}</b><small>${b[2]}</small></span></button>`).join('')}</div>`)}
   ${step('05','High school',`<p class="mut">Where Friday nights start. Stronger programs mean a tougher fight to start.</p><div class="pick hs" data-g="team">${HS_IDS.map(i=>{const t=TEAMS[i];return`<button data-v="${i}">${helmet(t,34)}<span><b>${t.name}</b><small>${t.nick}, rated ${t.rat}</small></span></button>`}).join('')}</div>`)}
-  ${step('06','Difficulty',`<div class="pick b3" data-g="diff">${DIFS.map(([k,n,d])=>`<button data-v="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`)}
+  ${step('06','Difficulty',`<div class="pick b4" data-g="diff">${DIFS.map(([k,n,d])=>`<button data-v="${k}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`)}
  </div>
  <div class="mkbar"><div class="mks" id="mks"></div><button class="gold" id="mk">Start freshman year<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></button></div></main>`;
  let ft=0;const face=()=>{clearTimeout(ft);ft=setTimeout(()=>{const t=TEAMS[draft.team],im=$('#pcf');if(!im)return;try{im.src=document.querySelector('.pcbg').src=FACE.url((draft.name||'Rookie')+'|me'+draft.look.v,{p:t.p,s:t.s,age:15,coach:false,look:lk()})}catch(e){}},180)};

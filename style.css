@@ -779,3 +779,5 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
  .hub:has(nav>button:nth-child(8)) nav button[aria-current=page]:after{top:-1px;bottom:auto}
  .hub:has(nav>button:nth-child(8)) .view{padding-bottom:80px}}
 @media(min-width:641px){.trkids::before{display:none}.trkids>li::after{content:'';position:absolute;top:-22px;left:-8px;right:-8px;height:2px;background:rgba(255,255,255,.3)}.trkids>li:first-child::after{left:50%}.trkids>li:last-child::after{right:50%}.trkids>li:only-child::after{display:none}}
+
+.pick.b4{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -22,7 +22,7 @@ const dRank=()=>1+S.dc.filter(d=>d.o>stand()).length;
 function linkComp(){if(!S.dc||!S.dc.length)return;const m=S.comp&&S.dc.find(d=>d.i===S.comp.i);if(m&&m!==S.comp)m.o=S.comp.o;const s=stand(),up=S.dc.filter(d=>d.o>s).sort((a,b)=>a.o-b.o)[0],dn=S.dc.filter(d=>d.o<=s).sort((a,b)=>b.o-a.o)[0];S.comp=up||dn}
 function setComp(){mates();const st=S.stage,k=slots(),n=st==='hs'?k+1:k+3,b=posBar(),l=byPos(S.ros,S.pos).slice(0,n);let add=0;while(l.length<n){const q=newP(S.pos,rat(S.team),st,st==='pro'?RI(23,30):RI(1,4));S.ros.push(q);l.push(q);add=1}if(add){numbers(S.ros);keepNum()}
  const pr=S.prom,pm=pr&&pr.team===S.team&&pr.k==='start'&&S.year===1?(pr.hon?-7:3):0,top=st==='hs'?.5:st==='col'?3.5:4,step=st==='hs'?2:st==='col'?1.3:1.2,gr=st==='hs'?.05:st==='col'?.17:.2;
- S.dc=l.map((q,j)=>({i:q.i,o:b+top-j*step+gs()*1.5+pm+({easy:-2.5,hard:2.5}[S.diff]||0),g:gr*cl(q.dv,.6,1.6)*({easy:.8,hard:1.25}[S.diff]||1)}));S.comp=null;linkComp()}
+ S.dc=l.map((q,j)=>({i:q.i,o:b+top-j*step+gs()*1.5+pm+dvOf()*2.5,g:gr*cl(q.dv,.6,1.6)*(1+dvOf()*.22)}));S.comp=null;linkComp()}
 /* every week the whole room gets better, and pro front offices keep shopping */
 function camp(){if(!S.dc){if(S.comp)S.comp.o+=.05;return}S.dc.forEach(d=>d.o+=d.g+gs()*.15);if(S.stage==='pro'&&!S.sea.post&&Math.random()<.09){const q=newP(S.pos,rat(S.team)+3,'pro',RI(27,32));S.ros.push(q);numbers(S.ros);keepNum();S.dc.push({i:q.i,o:posBar()+3+gs()*1.5,g:.08});feed('Transactions','The '+team(S.team).name+' sign veteran '+POS[S.pos].n.toLowerCase()+' '+q.n+'.')}if(S.role==='Bench')S.mor=cl(S.mor-2.5,10,99);linkComp()}
 /* the depth chart at your spot, best first, split where the playing time runs out */

@@ -108,7 +108,7 @@ class Sim{
 
 /* ---- difficulty by level: every choice is harder to hit, opposing quarterbacks are sharper, and you carry less of the game by yourself ---- */
 const LVL={hs:{pen:.07,imp:.85,opp:.5,gr:0,gn:48,tm:1},col:{pen:.13,imp:.62,opp:1.8,gr:3,gn:52,tm:.86},pro:{pen:.19,imp:.46,opp:3,gr:6,gn:56,tm:.74}};
-function LVD(){const b=LVL[S&&S.stage]||LVL.hs,dv=S&&S.diff==='easy'?-1:S&&S.diff==='hard'?1:0;return{pen:Math.max(0,b.pen+dv*.05),imp:b.imp-dv*.12,opp:b.opp+dv*1.5,gr:b.gr+dv*2,gn:b.gn+dv*3,tm:b.tm*(1-dv*.1)}}
+function LVD(){const b=LVL[S&&S.stage]||LVL.hs,dv=dvOf();return{pen:Math.max(0,b.pen+dv*.045),imp:Math.max(.1,b.imp-dv*.12),opp:b.opp+dv*1.5,gr:b.gr+dv*2,gn:b.gn+dv*3,tm:Math.max(.5,b.tm*(1-dv*.1))}}
 const hardP=p=>{const L=LVD();return c01(p*(1-L.pen)-L.pen*.35,.03,.97)};
 {const q0=Sim.prototype.q;Sim.prototype.q=function(t,opts,then){opts.forEach(o=>{if(o.p!==undefined)o.p=hardP(o.p)});return q0.call(this,t,opts,then)};
  const od0=Sim.prototype.odds;Sim.prototype.odds=function(r){const k=od0.call(this,r);if(k&&k.p!=null)k.p=this.side==='O'?hardP(k.p):c01(k.p+LVD().pen*.45,.03,.97);return k}}

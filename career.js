@@ -52,7 +52,8 @@ const confIds=id=>(TEAMS[id].stage==='hs'?HS_IDS:TEAMS[id].stage==='col'?COLLEGE
 const SO=k=>(S.sea&&S.sea.state||['mcd','sjp'])[k];
 function drawState(){return shuf(PIAA_IDS.slice()).slice(0,2).sort((a,b)=>rat(a)-rat(b))}
 /* difficulty for both modes: player rivals, coach team rating (program.js) */
-const DIFS=[['easy','Easy','Softer competition'],['normal','Normal','The way it’s meant to be'],['hard','Hard','Everyone is coming for your spot']];
+const DIFS=[['easy','Easy','Softer competition'],['normal','Normal','The way it’s meant to be'],['hard','Hard','Everyone is coming for your spot'],['extreme','Extreme','Nothing is given. One bad year ends you']];
+const DVL={easy:-1,normal:0,hard:1.5,extreme:2.6},dvOf=()=>DVL[typeof S!=='undefined'&&S&&S.diff]||0;
 const POSTN={hs:['WPIAL semifinal','WPIAL championship','PIAA semifinal','PIAA state championship'],col:['Conference championship','Playoff first round','Playoff quarterfinal','Playoff semifinal','National championship'],pro:['Wild card round','Divisional round','Conference championship','Super Bowl']};
 function groupPairs(){const p=S.sea.post,out=[],bye=[];if(p.g.every(g=>g.length===1)&&p.g.length===2)return{out:[[p.g[0][0],p.g[1][0]]],bye};p.g.forEach(g=>{const n=g.length;if(n<2)return;const size=2**Math.ceil(Math.log2(n)),by=size-n;bye.push(...g.slice(0,by));const q=g.slice(by);for(let i=0;i<q.length/2;i++)out.push([q[i],q[q.length-1-i]])});return{out,bye}}
 function startPost(){const st=S.stage,p=S.sea.post={r:0,g:[],log:[]};
