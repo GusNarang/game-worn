@@ -55,7 +55,7 @@ function vnOf(id){const t=TEAMS[id];if(!t)return null;if(VEN[id]){const v=VEN[id
 const vnRank=id=>{const st=TEAMS[id]&&TEAMS[id].stage,ids=st==='pro'?PRO_IDS:COL_IDS,seen=new Set(),l=ids.filter(k=>VEN[k]&&!seen.has(VEN[k])&&seen.add(VEN[k])).sort((a,b)=>VEN[b][1]-VEN[a][1]);return l.findIndex(k=>VEN[k]===VEN[id])+1};
 
 /* ---------- geometry ---------- */
-const VN_E=.34,VN_A=64,VN_B=35;
+let VN_E=.34;const VN_A=64,VN_B=35;
 const vnRing=(th,a,b)=>{const c=Math.cos(th),s=Math.sin(th);return[a*Math.sign(c)*Math.abs(c)**VN_E,b*Math.sign(s)*Math.abs(s)**VN_E]};
 const vnSide=th=>{const[x,y]=vnRing(th,1,1);return Math.abs(x)>Math.abs(y)?(x<0?'A':'B'):(y<0?'L':'R')};
 const vnHex=h=>{h=String(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]};
