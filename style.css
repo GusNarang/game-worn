@@ -781,3 +781,21 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 @media(min-width:641px){.trkids::before{display:none}.trkids>li::after{content:'';position:absolute;top:-22px;left:-8px;right:-8px;height:2px;background:rgba(255,255,255,.3)}.trkids>li:first-child::after{left:50%}.trkids>li:last-child::after{right:50%}.trkids>li:only-child::after{display:none}}
 
 .pick.b4{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* live 3D: the stadium fills the game screen; controls float over it */
+.board.g3{isolation:isolate}
+.board.g3>.film3{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:brightness(.4) saturate(.75);transition:filter .7s ease}
+.board.g3:has(#film)>.film3{filter:none}
+.board.g3>:not(.film3){position:relative;z-index:1}
+.board.g3 .bug{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.board.g3 .drv{background:rgba(6,8,12,.55)}
+.board.g3 .sit{background:linear-gradient(90deg,rgba(6,8,12,.78),rgba(6,8,12,.25) 70%,transparent);padding-block:6px}
+.board.g3 .dock{background:linear-gradient(to top,rgba(5,7,10,.95) 0,rgba(5,7,10,.88) 62%,rgba(5,7,10,.45) 86%,transparent);transition:background .5s}
+.board.g3:not(:has(#film)) .dock{background:linear-gradient(to top,rgba(5,7,10,.7),transparent)}
+.board.g3 .dock .ch button,.board.g3 .dock .cards button{background:rgba(16,19,26,.82);border-color:rgba(255,255,255,.12);transition:transform .15s,background .15s,border-color .15s}
+.board.g3 .dock .ch button:hover{background:rgba(28,32,42,.9);border-color:rgba(255,255,255,.3);transform:translateY(-1px)}
+.board.g3 .arena:not(.a3){text-shadow:0 2px 18px rgba(0,0,0,.8);animation:g3in .45s ease both}
+.a3 .cap{top:14px;gap:6px;text-shadow:none}
+.a3 .cap b{background:rgba(7,9,13,.78);padding:7px 16px 6px;border-left:3px solid var(--r);border-radius:3px;letter-spacing:.01em;animation:g3in .35s ease both}
+.a3 .cap b:empty{display:none}
+.a3 .cap span{background:rgba(7,9,13,.6);padding:4px 12px;border-radius:3px;font-size:14.5px;animation:g3in .45s .05s ease both}
+@keyframes g3in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
