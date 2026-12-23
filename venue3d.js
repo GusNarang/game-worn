@@ -147,6 +147,7 @@ function vnOpen(id){const v=vnOf(id);if(!v)return;Snd.play('crowd');if(VNV)VNV.c
  <button class="vnx" aria-label="Close">✕</button>
  <div class="vnb"><div class="vnc"><button data-cam="blimp">Blimp</button><button data-cam="side">50-yard line</button><button data-cam="end">End zone</button><button data-cam="field">Field level</button></div><div class="vnc"><button data-tog="spin" aria-pressed="true">Spin</button><button data-tog="day" aria-pressed="false">Day game</button></div>${t.stage!=='hs'?`<label class="vnsel"><span>Visit another stadium</span><select>${cols}</select></label>`:''}</div><p class="vnhint">Drag to look around. Scroll or pinch to zoom.</p>`;
  document.body.append(el);
+ if(typeof vgMount==='function'&&window.THREE&&vgMount(el,v)){VNV={close:el._close,el};return}
  const cv=el.querySelector('canvas'),cx=cv.getContext('2d');let day=false,spin=!calmMotion(),G=vnBuild(v,day);
  const cam={yaw:-.75,pitch:.5,dist:330},goal=null;let tgt=null,raf=0,last=performance.now(),drag=null,pts=new Map(),pinch=0;
  const stars=[...Array(120)].map(()=>[Math.random(),Math.random()*.55,Math.random()*1.2+.3]);
