@@ -466,14 +466,14 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
  for(const[px,pz]of[[-60,-26.65],[-60,26.65],[-50,-26.65],[-50,26.65],[60,-26.65],[60,26.65],[50,-26.65],[50,26.65]]){const p=new T.Mesh(new T.BoxGeometry(.13,.5,.13),new T.MeshStandardMaterial({color:0xff6a00,emissive:0x331000}));p.position.set(px,.3,pz);scn.add(p)}
  /* the teams: a play at the snap, and both sidelines */
  const L=[],H=[],G=[],home=t.p,away='#f2f2f0',hel=t.s,ahel='#9aa0a8',add=(xx,zz,col,hc,ry)=>{const q=ry==null?(Math.abs(zz)>28?(zz<0?-Math.PI/2:Math.PI/2):col===home?0:Math.PI):ry,j=(r()-.5)*.3;L.push({x:xx,z:zz,ry:q+j,c:col});G.push({x:xx,z:zz,ry:q+j,c:col==='#222'?'#111':col===home?'#e9e9e6':'#b9bec6'});H.push({x:xx,y:1.78,z:zz,ry:q+j,c:hc})};
- for(const z of[-4,-2,0,2,4])add(-6,z,home,hel);add(-10,0,home,hel);add(-14,0,home,hel);add(-6.4,6.2,home,hel);add(-6.6,-20,home,hel);add(-6.6,19,home,hel);add(-7.6,14,home,hel);
+ if(!VG.game){for(const z of[-4,-2,0,2,4])add(-6,z,home,hel);add(-10,0,home,hel);add(-14,0,home,hel);add(-6.4,6.2,home,hel);add(-6.6,-20,home,hel);add(-6.6,19,home,hel);add(-7.6,14,home,hel);
  for(const z of[-5,-1.7,1.7,5])add(-4.4,z,away,ahel);for(const z of[-6,0,6])add(-.5,z,away,ahel);for(const z of[-19.5,18.5])add(-4.8,z,away,ahel);for(const z of[-9,9])add(8,z,away,ahel);
- for(const[a,b]of[[-17,0],[2,-8],[-6,-24],[-6,24],[10,0]])add(a,b,'#222','#111');
+ for(const[a,b]of[[-17,0],[2,-8],[-6,-24],[-6,24],[10,0]])add(a,b,'#222','#111');}
  for(let i=0;i<(VG.mob?26:44);i++){add(-22+r()*44,-(30+r()*3.2),home,hel);add(-22+r()*44,30+r()*3.2,away,ahel)}
  const BX=(a,b,c)=>new T.BoxGeometry(a,b,c),upper=vgMerge([[BX(.3,.62,.5),0,1.2,0],[BX(.36,.2,.74),0,1.54,0],[BX(.16,.58,.15),0,1.2,.36],[BX(.16,.58,.15),0,1.2,-.36]]),legs=vgMerge([[BX(.2,.92,.18),0,.46,.12],[BX(.2,.92,.18),0,.46,-.12]]);
  const pm=vgInst(upper,M({color:0xffffff,roughness:.7}),L,true),lm2=vgInst(legs,M({color:0xffffff,roughness:.7}),G,true),hm=vgInst(new T.SphereGeometry(.19,12,10),M({color:0xffffff,roughness:.25,metalness:.35}),H,true);if(pm)scn.add(pm);if(lm2)scn.add(lm2);if(hm)scn.add(hm);
  /* run a play on a loop: snap, routes, the quarterback drops and throws deep */
- if(pm&&lm2&&hm&&!calmMotion()){const NP=27,base=L.slice(0,NP).map(q=>({x:q.x,z:q.z,ry:q.ry})),E=x=>x<=0?0:x>=1?1:x*x*(3-2*x),o=new T.Object3D(),ball=new T.Mesh(new T.SphereGeometry(.16,12,8),M({color:0x7a3e1d,roughness:.6}));ball.scale.set(1.7,1,1);ball.castShadow=true;scn.add(ball);
+ if(pm&&lm2&&hm&&!calmMotion()&&!VG.game){const NP=27,base=L.slice(0,NP).map(q=>({x:q.x,z:q.z,ry:q.ry})),E=x=>x<=0?0:x>=1?1:x*x*(3-2*x),o=new T.Object3D(),ball=new T.Mesh(new T.SphereGeometry(.16,12,8),M({color:0x7a3e1d,roughness:.6}));ball.scale.set(1.7,1,1);ball.castShadow=true;scn.add(ball);
   const off=(i,p,b)=>{if(i<5)return[1.1*E(p*4),0];if(i===5)return[-5*E(p*2.2),0];if(i===6)return[7*p,9*E(p*1.5)];if(i===7)return[11*p,4*p];if(i===8)return[18*p,p>.55?(p-.55)*16:0];if(i===9)return[26*p,0];if(i===10)return[10*p,-7*p];if(i<15)return[-1.3*E(p*3),0];if(i<18)return[5*E(p*2),(i-16)*1.5*p];if(i===18)return[17*p,p>.55?(p-.55)*14:0];if(i===19)return[24.5*p,-.6*p];if(i<22)return[9*p,-Math.sign(b.z)*4*p];return[i===22?-4*p:2*p,0]};
   const pos=(i,p)=>{const b=base[i],d=off(i,p,b);return[b.x+d[0],b.z+d[1]]};
   ticks.push(now=>{const c=(now/1000)%10,p=c<1.5?0:c<6.5?(c-1.5)/5:1;for(let i=0;i<NP;i++){const b=base[i],[x,z]=pos(i,p),[x2,z2]=pos(i,Math.min(1,p+.01)),mv=p>0&&p<1&&Math.hypot(x2-x,z2-z)>.002,ry=mv?Math.atan2(-(z2-z),x2-x):b.ry,bob=mv?Math.abs(Math.sin(now/90+i))*.06:0;
