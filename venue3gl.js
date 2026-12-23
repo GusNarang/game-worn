@@ -142,7 +142,57 @@ gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.);
 }`})};
 
 /* ---------- the world ---------- */
-function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.f.includes(k),r=vgRnd(pgH(v.id+'gl')),scn=new T.Scene(),ticks=[],dark=tod==='night',dusk=tod==='dusk',day=!dark,night=tod!=='day';VG.dark=dark;VG.tod=tod;
+/* ---------- the crowd: real people in the seats ----------
+   Thousands of fans stand on the actual seat surfaces, drawn as one instanced mesh and animated on the GPU:
+   they sit, rise, bounce, throw their arms up and run the wave. Home sections wear the home team's colors,
+   the visitors' corner wears the other team's. VG.fans lets the game make them roar. */
+function vgFans(scn,ticks,v,seats,dark){const T=THREE;if(!seats||!seats.length)return null;const r=vgRnd(pgH(v.id+'fans'));
+ const tris=[];let tot=0;for(const s of seats){const p=s.p;for(let i=0;i+8<p.length;i+=9){const ax=p[i+3]-p[i],ay=p[i+4]-p[i+1],az=p[i+5]-p[i+2],bx=p[i+6]-p[i],by=p[i+7]-p[i+1],bz=p[i+8]-p[i+2],cx=ay*bz-az*by,cy=az*bx-ax*bz,cz=ax*by-ay*bx,a=Math.hypot(cx,cy,cz)/2;
+   if(a<.02||Math.abs(cy)/(2*a)<.35)continue;const mx=(p[i]+p[i+3]+p[i+6])/3,mz=(p[i+2]+p[i+5]+p[i+8])/3,dd=Math.hypot(Math.max(0,Math.abs(mx)-60),Math.max(0,Math.abs(mz)-27)),w=1/(1+Math.pow(dd/32,2.2));tot+=a*s.d*w;tris.push({p,i,c:tot,s})}}
+ const N=Math.min(VG.mob?3800:9500,Math.round(tot/.55));if(N<30)return null;
+ /* one fan: torso, seated thighs, two arms that pivot at the shoulder, a head */
+ const pos=[],nor=[],prt=[],put=(g,pt)=>{g=g.toNonIndexed();const P=g.attributes.position.array,Nn=g.attributes.normal.array;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(Nn[i])}for(let i=0;i<P.length/3;i++)prt.push(pt)};
+ const bx=(w,h,d,x,y,z,pt)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);put(g,pt)};
+ const cy=(rt,rb,h,x,y,z,pt,sg,open,sx=1,sz=1)=>{const g=new T.CylinderGeometry(rt,rb,h,sg,1,open);g.scale(sx,1,sz);g.translate(x,y,z);put(g,pt)};cy(.2,.23,.6,0,.66,0,0,8,false,1.12,.72);{const g=new T.SphereGeometry(.23,8,4,0,Math.PI*2,0,Math.PI/2);g.scale(1.12,.5,.72);g.translate(0,.96,0);put(g,0)}bx(.36,.22,.42,0,.3,.12,0);cy(.055,.05,.5,-.27,.7,0,1,6,true);cy(.055,.05,.5,.27,.7,0,2,6,true);{const h=new T.IcosahedronGeometry(.13,1);h.scale(1,1.12,1);h.translate(0,1.12,.01);put(h,3)}
+ const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('aPart',new T.Float32BufferAttribute(prt,1));
+ const aP=new Float32Array(N*4),aQ=new Float32Array(N*4),awayAng=[2.45,-2.45,.7,-.7][pgH(v.id+'aw')%4],SK=[[.94,.76,.62],[.8,.58,.42],[.55,.36,.24],[.36,.22,.15],[.25,.16,.11]].map(c=>c.map(x=>Math.pow(x,2.2)));
+ const NEU=['#f4f4f2','#202226','#8b9098','#3a4a66','#7a2a2a','#d9d2c0','#2f5d3a'].map(c=>new T.Color(c));
+ const mesh=new T.InstancedMesh(g,null,N),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(),ps=new T.Vector3();
+ for(let k=0;k<N;k++){const want=r()*tot;let lo=0,hi=tris.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(tris[mid].c<want)lo=mid+1;else hi=mid}const t=tris[lo],p=t.p,i=t.i;let a=r(),b=r();if(a+b>1){a=1-a;b=1-b}
+  ps.set(p[i]+(p[i+3]-p[i])*a+(p[i+6]-p[i])*b,p[i+1]+(p[i+4]-p[i+1])*a+(p[i+7]-p[i+1])*b,p[i+2]+(p[i+5]-p[i+2])*a+(p[i+8]-p[i+2])*b);
+  const fx=Math.max(-60,Math.min(60,ps.x)),fz=Math.max(-27,Math.min(27,ps.z)),yaw=Math.atan2(fx-ps.x,fz-ps.z)+(r()-.5)*.35,s=.9+r()*.22;
+  e.set(0,yaw,0);q.setFromEuler(e);sc.set(s*(.92+r()*.16),s,s);m4.compose(ps,q,sc);mesh.setMatrixAt(k,m4);
+  const ang=Math.atan2(ps.z/35,ps.x/64);let dA=ang-awayAng;dA=Math.atan2(Math.sin(dA),Math.cos(dA));const home=t.s.home!==undefined?t.s.home:(Math.abs(dA)<.32?0:1);
+  aP.set([r(),r(),home,ang],k*4);const sk=SK[Math.min(4,(r()*5)|0)],ty=r();aQ.set([sk[0],sk[1],sk[2],ty<.58?0:ty<.76?1:2],k*4);mesh.setColorAt(k,NEU[(r()*NEU.length)|0])}
+ g.setAttribute('aP',new T.InstancedBufferAttribute(aP,4));g.setAttribute('aQ',new T.InstancedBufferAttribute(aQ,4));
+ const U={uTime:{value:0},uHype:{value:.25},uHome:{value:0},uAway:{value:0},uWave:{value:-9},uHP:{value:new T.Color(v.t.p)},uHS:{value:new T.Color(v.t.s)},uAP:{value:new T.Color('#9aa0a8')},uAS:{value:new T.Color('#e8e8e8')}};
+ const mat=new T.MeshLambertMaterial({color:0xffffff,emissive:dark?0x181a1f:0x000000});
+ mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+  sh.vertexShader='attribute float aPart;attribute vec4 aP;attribute vec4 aQ;uniform float uTime,uHype,uHome,uAway,uWave;uniform vec3 uHP,uHS,uAP,uAS;\n'+sh.vertexShader
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    float ex=clamp(uHype*(.45+aP.y)+mix(uAway,uHome,aP.z)*(.55+aP.y*.8),0.,1.7);
+    float ph=uTime*(2.+aP.y*1.6)+aP.x*6.2832;
+    float dA=aP.w-uWave;dA=atan(sin(dA),cos(dA));float wv=uWave>-5.?exp(-dA*dA*38.):0.;
+    float st=clamp(smoothstep(.5,.9,ex)+wv,0.,1.);
+    float jmp=st*max(0.,sin(ph*1.7))*.15*clamp(ex-.7,0.,1.);
+    float up=max(clamp(ex*1.15-.3,0.,1.)*(.7+.3*sin(ph*2.3+aPart*1.7)),wv);
+    if(aPart>.5&&aPart<2.5){float sd=aPart<1.5?-1.:1.;vec3 pv=vec3(sd*.27,.95,0.);vec3 qv=transformed-pv;float th=sd*(up*2.65+sin(ph*3.1+sd)*.28*up)+sd*.06;float c=cos(th),s=sin(th);qv.xy=vec2(c*qv.x-s*qv.y,s*qv.x+c*qv.y);transformed=pv+qv;}
+    transformed.y+=st*.34+jmp-.3;transformed.x+=sin(uTime*.55+aP.x*9.)*.025*(1.-st);`)
+   .replace('#include <color_vertex>',`#include <color_vertex>
+    #ifdef USE_INSTANCING_COLOR
+    vec3 tc=aQ.w<.5?mix(uAP,uHP,aP.z):aQ.w<1.5?mix(uAS,uHS,aP.z):instanceColor.rgb;
+    vColor.rgb=aPart>2.5?aQ.rgb:tc;
+    #endif`)};
+ mesh.material=mat;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;scn.add(mesh);
+ /* what the crowd is doing: a general buzz, the roar for one side, the wave */
+ const F={h:.25,ht:.25,home:0,away:0,wave:-9,wt:0,auto:true,next:8000+r()*12000};
+ ticks.push((now,dt)=>{U.uTime.value=now/1000;const s=dt/1000;F.h+=(F.ht-F.h)*Math.min(1,s*1.5);F.home*=Math.exp(-s/2.2);F.away*=Math.exp(-s/2.2);
+  if(F.auto){F.next-=dt;if(F.next<0){F.next=6000+Math.random()*9000;if(Math.random()<.22&&F.wave<-5){F.wave=-Math.PI;F.wt=0}else F[Math.random()<.8?'home':'away']=Math.max(F.home,.35+Math.random()*.4)}}
+  if(F.wave>-5){F.wt+=s;F.wave=-Math.PI+F.wt*.55;if(F.wave>Math.PI*1.1)F.wave=-9}
+  U.uHype.value=F.h;U.uHome.value=F.home;U.uAway.value=F.away;U.uWave.value=F.wave});
+ VG.fans={cheer(side,a){F[side]=Math.max(F[side],a)},hype(h){F.ht=h},auto(b){F.auto=b},wave(){if(F.wave<-5){F.wave=-Math.PI;F.wt=0}},colors(h,a){U.uHP.value.set(h.p);U.uHS.value.set(h.s);if(a){U.uAP.value.set(a.p);U.uAS.value.set(a.s)}},n:N};
+ return mesh}
+function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.f.includes(k),r=vgRnd(pgH(v.id+'gl')),scn=new T.Scene(),ticks=[],dark=tod==='night',dusk=tod==='dusk',day=!dark,night=tod!=='day';VG.dark=dark;VG.tod=tod;VG.seats=[];VG.fans=null;
  const M=o=>new T.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o));
  /* sky, fog, reflections */
  const skyM=vgSkyMat(tod),sky=new T.Mesh(new T.SphereGeometry(6000,48,24),skyM);sky.frustumCulled=false;sky.renderOrder=-1;scn.add(sky);
@@ -151,7 +201,7 @@ function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.
  R.toneMappingExposure=dark?1.15:dusk?1.05:.95;
  const blocked=[];const isBlocked=(x,z,pad)=>blocked.some(b=>b(x,z,pad||0));
  /* the stadium itself */
- const S=hs?vgHS(v,scn,M,r,night,ticks,blocked):vgBowl(v,scn,M,r,night,ticks,blocked);
+ const S=hs?vgHS(v,scn,M,r,night,ticks,blocked):vgBowl(v,scn,M,r,night,ticks,blocked);try{vgFans(scn,ticks,v,VG.seats,dark)}catch(e){console.error(e)}
  const ext=S.ext;
  /* lights */
  const hemi=dusk?new T.HemisphereLight(0x9aa0d0,0x5a4430,.75):new T.HemisphereLight(day?0xc4d8ff:0x2a3658,day?0x5a6444:0x090b10,day?.55:.4);scn.add(hemi);
@@ -387,7 +437,7 @@ function vgBowl(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,f=k=>v.f.incl
  const vomC=(()=>{const[c,x]=vgCan(512,64);x.fillStyle='#8e8e8a';x.fillRect(0,0,512,64);x.fillStyle='#17181b';x.fillRect(90,8,70,56);x.fillRect(346,8,70,56);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,0,512,4);return vgTex(c)})();
  ticks.push((n,dt)=>{rib.offset.x=(rib.offset.x+dt*.00003)%1});
  const add=(m)=>{if(m)scn.add(m)};
- const sn=vgSeatNormal();add(vgMesh(B.crowd,M({map:crowdT,normalMap:sn,normalScale:new T.Vector2(.9,.9),roughness:.95})));add(vgMesh(B.crowdU,M({map:crowdT,normalMap:sn,normalScale:new T.Vector2(.9,.9),roughness:.95})));
+ VG.seats.push({p:B.crowd.p,d:1},{p:B.crowdU.p,d:1});const sn=vgSeatNormal();add(vgMesh(B.crowd,M({map:crowdT,normalMap:sn,normalScale:new T.Vector2(.9,.9),roughness:.95})));add(vgMesh(B.crowdU,M({map:crowdT,normalMap:sn,normalScale:new T.Vector2(.9,.9),roughness:.95})));
  /* camera flashes in the crowd at night */
  if(VG.dark&&B.crowd.p.length){const n=VG.mob?160:380,pos=[],col=[],src=B.crowd.p.concat(B.crowdU.p),tri=src.length/9;for(let k=0;k<n;k++){const ti=Math.floor(r()*tri)*9,a=r(),b=r()*(1-a);for(let c=0;c<3;c++)pos.push(src[ti+c]*(1-a-b)+src[ti+3+c]*a+src[ti+6+c]*b+(c===1?.7:0));col.push(0,0,0)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));const ca=new T.Float32BufferAttribute(col,3);g.setAttribute('color',ca);scn.add(new T.Points(g,new T.PointsMaterial({map:vgGlowTex(),size:4.5,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})));
@@ -506,7 +556,7 @@ function vgHS(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,Ls=92,Rr=40,W=1
  const z0=Rr+W+6;let topMax=0;
  const stand=(sg,rows,len,kind,home)=>{const zf=sg*z0,dep=rows*.85,rise=rows*.42,zb=sg*(z0+dep),top=1.2+rise,x0=-len/2,x1=len/2,sl=Math.hypot(dep,rise);topMax=Math.max(topMax,top);
   const seatsM=M({map:vgCrowdTex(home?t.p:'#8a8f96',home?t.s:'#ddd',home?.66:.42,pgH(v.id+sg),true),normalMap:vgSeatNormal(),roughness:.6,metalness:kind==='alu'?.3:0});
-  const b=vgBk();vgQuad(b,[[x0,1.2,zf],[x1,1.2,zf],[x1,top,zb],[x0,top,zb]],[[0,0],[len/22,0],[len/22,sl/29.4],[0,sl/29.4]],[0,1,-sg]);scn.add(vgMesh(b,seatsM));
+  VG.seats.push({p:[x0,1.2,zf,x1,1.2,zf,x1,top,zb,x0,1.2,zf,x1,top,zb,x0,top,zb],d:home?.8:.45,home:home?1:0});const b=vgBk();vgQuad(b,[[x0,1.2,zf],[x1,1.2,zf],[x1,top,zb],[x0,top,zb]],[[0,0],[len/22,0],[len/22,sl/29.4],[0,sl/29.4]],[0,1,-sg]);scn.add(vgMesh(b,seatsM));
   /* aisles with steps and handrails */
   const stepT=(()=>{const[c,x]=vgCan(32,256);for(let i=0;i<16;i++){x.fillStyle=i%2?'#c9ccd0':'#8e939a';x.fillRect(0,i*16,32,16)}x.fillStyle='#f2d34a';for(let i=0;i<16;i+=2)x.fillRect(0,i*16,32,2);return vgTex(c)})();stepT.repeat.set(1,rows/16);
   const ai=vgBk(),rail=[],aisles=Math.max(2,Math.round(len/14));for(let k=0;k<=aisles;k++){const ax=x0+len*k/aisles*(k===0?0:k===aisles?1:1);if(k===0||k===aisles)continue;

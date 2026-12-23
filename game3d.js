@@ -3,7 +3,7 @@
    During a snap a broadcast camera rides behind the offense; players are in their team's uniforms with numbers,
    run with real strides, crouch in their stance and go down when they're hit.
    play.js runs the play and draws the reads on top; without WebGL it keeps its flat diagram. */
-const GM3=(()=>{let R=null,PP=null,W=null,key='',fail=false,cam=null,figs=[],ball=null,los=null,fdl=null,ring=null,cring=null,last=0,host=null,raf=0,liveAt=0,ctx=null;
+const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null,figs=[],ball=null,los=null,fdl=null,ring=null,cring=null,last=0,host=null,raf=0,liveAt=0,ctx=null;
  const ZS=1.25,T_=()=>THREE,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
  const todFor=opp=>S.stage==='hs'?'night':['day','day','dusk','night'][pgH(opp+'|'+(S.sea&&S.sea.wk))%4];
  function renderer(){if(R||fail)return R;try{const T=T_();R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!R.getContext())throw 0;
@@ -81,9 +81,13 @@ const GM3=(()=>{let R=null,PP=null,W=null,key='',fail=false,cam=null,figs=[],bal
   const vis=Math.max(120,bot-top),vc=(top+bot)/2;cam.aspect=w/h;cam.fov=2*Math.atan(Math.tan(base*Math.PI/360)*h/vis)*180/Math.PI;cam.setViewOffset(w,h,0,h/2-vc,w,h);cam.updateProjectionMatrix()}
  function draw(now,dt){W.tick(now,dt*1000);if(PP)PP.render(W.scene,cam,W.post);else R.render(W.scene,cam)}
  /* between snaps: the players stand around, the camera drifts slowly over the field */
- function idle(now){raf=0;if(!R||!host||!R.domElement.isConnected){host=null;return}raf=requestAnimationFrame(idle);if(document.hidden||now-liveAt<150)return;const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+ function idle(now){raf=0;if(!R||!host||!R.domElement.isConnected){host=null;return}raf=requestAnimationFrame(idle);if(document.hidden||now-liveAt<150)return;if(VG.fans&&now-liveAt>2500)VG.fans.hype(.3);const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   const [w,h]=size(),port=h>w*1.05;frameCam(w,h,port?52:42);const t=now/1000,t0x=now/900,lx=ctx?ctx.losX:50,a=(calmMotion()?0:Math.sin(t*.06)*.55)-.35,dist=port?34:30;
-  cam.position.set(damp(cam.position.x,lx-Math.cos(a)*dist,1.2,dt),damp(cam.position.y,port?20:13,1.2,dt),damp(cam.position.z,Math.sin(a)*dist,1.2,dt));cam.lookAt(lx+6,0,0);
+  /* every so often (and right after a touchdown) the camera cuts away to the crowd, the way TV does */
+  const since=now-liveAt,cs=!calmMotion()&&VG.fans&&(ctx&&ctx.endType==='td'&&since<7000||since>4000&&(since/1000)%17<6.5);
+  if(cs){if(!LK.cs){LK.cs=1;if(VG.fans)VG.fans.cheer('home',ctx&&ctx.endType==='td'?1:.55)}const sd=LK.sd||(LK.sd=-1),hs=S.stage==='hs',tx=lx+Math.sin(t*.12)*14,tz=sd*(hs?26:40);
+   cam.position.set(damp(cam.position.x,tx-6,1.6,dt),damp(cam.position.y,hs?3.2:6,1.6,dt),damp(cam.position.z,sd*(hs?4:8),1.6,dt));LK.x=damp(LK.x??lx,tx,1.6,dt);LK.y=damp(LK.y??0,hs?5:12,1.6,dt);LK.z=damp(LK.z??0,tz,1.6,dt);cam.lookAt(LK.x,LK.y,LK.z)}
+  else{if(LK.cs){LK.cs=0;LK.sd=Math.random()<.7?-1:1}cam.position.set(damp(cam.position.x,lx-Math.cos(a)*dist,1.2,dt),damp(cam.position.y,port?20:13,1.2,dt),damp(cam.position.z,Math.sin(a)*dist,1.2,dt));LK.x=damp(LK.x??lx,lx+6,1.6,dt);LK.y=damp(LK.y??0,0,1.6,dt);LK.z=damp(LK.z??0,0,1.6,dt);cam.lookAt(LK.x,LK.y,LK.z)}
   figs.forEach((f,i)=>{if(!f.visible)return;const u=f.userData;if(u.down&&(u.upAt=(u.upAt||0)+dt)>.9)u.down=0;const t=u.down?{...u.j}:{...J0,lean:-.06+Math.sin(t0x+i)*.015};if(u.down){}else if(i%3===0){t.sl=t.sr=.15;t.xl=t.xr=.8;t.el=t.er=1.75}else if(i%5===1){t.lean=-.75;t.hl=t.hr=.75;t.kl=t.kr=-.9;t.sl=t.sr=.55;t.el=t.er=.15}apply(f,t,dt,4)});draw(now,dt)}
  function stage(board,o){if(!window.THREE||fail||typeof vgWorld!=='function'||!renderer())return false;try{world(o.home,o.tod)}catch(e){console.error(e);fail=true;return false}
   if(host!==board||!R.domElement.isConnected){host=board;board.prepend(R.domElement)}board.classList.add('g3');if(!raf)raf=requestAnimationFrame(idle);return true}
@@ -91,17 +95,17 @@ const GM3=(()=>{let R=null,PP=null,W=null,key='',fail=false,cam=null,figs=[],bal
   todFor,
   /* called when the game screen opens, so the stadium is already there before the first snap */
   prestage(board){try{if(typeof G==='undefined'||!G||!G.opp||!window.THREE)return;stage(board,{home:G.home?S.team:G.opp,tod:todFor(G.opp)})}catch(e){}},
-  attach(el,o){const board=el.closest('.board');if(!board||!stage(board,o))return null;
+  attach(el,o){const board=el.closest('.board');if(!board||!stage(board,o))return null;try{if(VG.fans){VG.fans.colors(TEAMS[o.home],TEAMS[o.off===o.home?o.def:o.off]);VG.fans.hype(.3+(G&&G.q===4?.12:0)+(G&&G.big?.1:0))}}catch(e){}
    ctx={lb:null,throwT:0,thr:null,lc:null,endT:0,tk:null,cel:null,miss:null,o,losX:50-o.left,offT:TEAMS[o.off],defT:TEAMS[o.def],col:o.col,me:null,cam:null};ring.material.color.set(o.col||'#fff');los.position.x=ctx.losX;fdl.visible=o.togo<o.left;fdl.position.x=ctx.losX+o.togo;
    for(const f of figs){const u=f.userData;u.bl={x:f.position.x,z:f.position.z,t:0,on:f.visible&&u.px!=null};u.down=0}return ctx},
-  frame(sim,focus,now,el){if(!ctx||!R||!host)return;liveAt=now;const {losX,o}=ctx,dt=Math.min(.05,(now-(last||now))/1000);last=now;ctx.me=sim.u;
+  frame(sim,focus,now,el){if(!ctx||!R||!host)return;liveAt=now;if(VG.fans&&sim.live&&!sim.over){const cr=sim.car&&sim.car!==sim.qb?sim.car:null;VG.fans.hype(Math.min(.95,.42+(cr?Math.max(0,cr.d)/22:0)+(sim.ball?.15:0)))}const {losX,o}=ctx,dt=Math.min(.05,(now-(last||now))/1000);last=now;ctx.me=sim.u;
    const [w,h]=size(),port=h>w*1.05;ctx.w=w;ctx.h=h;if(el){const cr=R.domElement.getBoundingClientRect(),er=el.getBoundingClientRect();ctx.ox=cr.left-er.left;ctx.oy=cr.top-er.top}
    if(!V3)V3=new (T_().Vector3)();
    while(figs.length<sim.A.length){const f=fig();figs.push(f);W.scene.add(f)}figs.forEach((f,i)=>f.visible=i<sim.A.length);
    /* follow the throw and the end of the play */
    if(sim.ball&&sim.ball!==ctx.lb){ctx.lb=sim.ball;ctx.throwT=now;ctx.thr=sim.qb}
    if(sim.car&&sim.live)ctx.lc=sim.car;
-   if(sim.over&&!ctx.endT){ctx.endT=now;const ty=sim.over.type,c=ctx.lc;ctx.endType=ty;
+   if(sim.over&&!ctx.endT){ctx.endT=now;const ty=sim.over.type,c=ctx.lc;ctx.endType=ty;if(VG.fans){const y=sim.over.y||0,gn=['gain','run'].includes(ty),offGood=ty==='td'?1:gn&&y>=10?.75:gn&&y>=4?.38:0,defGood=['int','fum','sack'].includes(ty)?.95:ty==='stuff'||gn&&y<=0?.6:ty==='inc'?.35:0,offHome=o.off===o.home;if(offGood)VG.fans.cheer(offHome?'home':'away',offGood);if(defGood)VG.fans.cheer(offHome?'away':'home',defGood);if(ty==='td')VG.fans.hype(.75)}
     if(c&&['gain','sack','stuff','run','fum'].includes(ty)){let b=null,m=9;for(const a of sim.A)if(a.s!==c.s&&a!==c){const d=hy(a.x-c.x,a.d-c.d);if(d<m){m=d;b=a}}
      const cf=figs[sim.A.indexOf(c)],cu=cf&&cf.userData;if(b&&m<4.5){const bu=figs[sim.A.indexOf(b)].userData;ctx.tk={c,b,dir:Math.atan2(-(cu.vz2+(cu.z-bu.z)*1.5),cu.vx2*.3+(cu.x-bu.x)*1.5+.01),t0:now}}else if(cu)ctx.tk={c,b:null,dir:cu.ry,t0:now}}
     if(ty==='inc'&&ctx.lb)ctx.miss=ctx.lb.r;if(ty==='td'||ty==='int')ctx.cel=ty==='int'?(ctx.lb&&ctx.lb.r&&sim.A.find(a=>a.s==='D'&&hy(a.x-ctx.lb.x,a.d-ctx.lb.d)<2.5))||null:c}
