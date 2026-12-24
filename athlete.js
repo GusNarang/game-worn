@@ -73,6 +73,37 @@ const ATH=(()=>{
   Dt.HOFF=Dt.wp(hi).applyMatrix4(new T.Matrix4().compose(new T.Vector3(),OQ,new T.Vector3(S,S,S))).sub(new T.Vector3(0,.99,0))}
  const tq=()=>new THREE.Quaternion();let TQ=null;
  /* D: bone name -> the driving joint's rotation in the player's own space; hp: the driving hips position in that space */
+ /* ---------- captured running: the walk, jog and sprint loops from the motion capture, sampled on a shared stride phase
+    (0 = left foot farthest forward) and laid over the procedural pose, bone by bone, with per-limb weights ---------- */
+ /* ---------- captured motion: walk, jog and sprint loops sampled on a shared stride phase (0 = left foot farthest forward),
+    plus the standing, talking and crouching idles, laid over the procedural pose bone by bone with per-limb weights ---------- */
+ const MOC={names:['Walk_Loop','Jog_Fwd_Loop','Sprint_Loop'],V:[1.1,3.0,5.2],N:48,E:{},ready:false};
+ const LEG=/thigh|shin|foot|toe/,ARM=/shoulder|upper_arm|forearm|hand/,SPN=/hips|spine/,HED=/neck|head/;
+ function mocPrep(nm,p){if(MOC.E[nm]!==undefined)return MOC.E[nm];const T=THREE,N=MOC.N,c=D.clips[nm];if(!c)return MOC.E[nm]=null;
+  const san=n=>T.PropertyBinding.sanitizeNodeName(n),bk={};for(const k in p.bones){bk[k]=k;bk[san(k)]=k;bk[k.replace(/\./g,'_')]=k}const tr=[];
+  for(const t of c.tracks){const dot=t.name.lastIndexOf('.'),node=t.name.slice(0,dot),prop=t.name.slice(dot+1),b=bk[node];if(!b||prop!=='quaternion')continue;
+   const it=t.createInterpolant(),arr=new Float32Array(N*4);for(let k=0;k<N;k++)arr.set(it.evaluate(c.duration*k/N).slice(0,4),k*4);
+   const g=LEG.test(b)?0:ARM.test(b)?(/\.L|_L/.test(b)?1:2):SPN.test(b)?3:HED.test(b)?4:-1;if(g>=0)tr.push({b,arr,g})}
+  /* phase zero where the left foot is farthest forward; and how high the planted foot sits */
+  const mx=new T.AnimationMixer(p.root),ac=mx.clipAction(c);ac.play();let best=-9,off=0,fy=9;const L=new T.Vector3(),R=new T.Vector3(),y0=p.obj.getWorldPosition(new T.Vector3()).y;
+  for(let k=0;k<N;k++){mx.setTime(c.duration*k/N);p.obj.updateMatrixWorld(true);p.bones['DEF-foot.L'].getWorldPosition(L);p.bones['DEF-foot.R'].getWorldPosition(R);if(L.x-R.x>best){best=L.x-R.x;off=k}fy=Math.min(fy,L.y-y0,R.y-y0)}
+  mx.stopAllAction();mx.uncacheRoot(p.root);return MOC.E[nm]={tr,off:MOC.names.includes(nm)?off:0,dur:c.duration,fy}}
+ function mocInit(p){MOC.C=MOC.names.map(n=>mocPrep(n,p));MOC.cyc=MOC.names.map((n,i)=>MOC.C[i]?MOC.V[i]*MOC.C[i].dur:2);for(const n of['Idle_Loop','Idle_Talking_Loop','Crouch_Idle_Loop'])mocPrep(n,p);MOC.ready=true}
+ /* stride length for this speed, so the feet plant instead of sliding */
+ function mocCycle(sp){const V=MOC.V,c=MOC.cyc;if(sp<=V[0])return c[0];if(sp<V[1]){const k=(sp-V[0])/(V[1]-V[0]);return c[0]+(c[1]-c[0])*k}if(sp<V[2]){const k=(sp-V[1])/(V[2]-V[1]);return c[1]+(c[2]-c[1])*k}return c[2]*Math.pow(sp/V[2],.45)}
+ const MQa=new Array(4),MQb=new Array(4);
+ function mo(p,m){if(!D)return;if(!MOC.ready)mocInit(p);const T=THREE,V=MOC.V,sp=m.sp;let A,B,k=0,ph;
+  if(m.idle){A=B=MOC.E[m.idle];if(!A)return;ph=((m.it/A.dur)%1+1)%1}
+  else{let i0,i1;if(sp<=V[0]){i0=i1=0}else if(sp<V[1]){i0=0;i1=1;k=(sp-V[0])/(V[1]-V[0])}else if(sp<V[2]){i0=1;i1=2;k=(sp-V[1])/(V[2]-V[1])}else{i0=i1=2}A=MOC.C[i0];B=MOC.C[i1];ph=((m.ph%1)+1)%1}
+  if(!A||!B)return;const N=MOC.N,qa=new T.Quaternion(),qb=new T.Quaternion();
+  const at=(C,arr,o)=>{const f=(ph*N+C.off)%N,a=Math.floor(f),b=(a+1)%N,t=f-a;for(let q=0;q<4;q++)o[q]=arr[a*4+q]+(arr[b*4+q]-arr[a*4+q])*t;return o};
+  const W=[m.wL,m.wA[0],m.wA[1],m.wL*(m.idle?1:.9),m.wL*(m.idle?.6:.25)];
+  for(let n=0;n<A.tr.length;n++){const ta=A.tr[n],w=W[ta.g];if(w<=.001)continue;const tb=B===A?ta:(B.tr.find(x=>x.b===ta.b)||ta),bn=p.bones[ta.b];if(!bn)continue;
+   at(A,ta.arr,MQa);qa.fromArray(MQa).normalize();if(tb!==ta){at(B,tb.arr,MQb);qb.fromArray(MQb).normalize();qa.slerp(qb,k)}bn.quaternion.slerp(qa,w)}
+  /* plant: drop or lift the hips so the lower foot sits on the turf the way it does in the capture (in a sprint's flight, both feet stay up) */
+  if(m.wL>.001){const hb=p.bones['DEF-hips'];p.obj.updateMatrixWorld(true);const fl=new T.Vector3(),fr=new T.Vector3(),hw=new T.Vector3();p.bones['DEF-foot.L'].getWorldPosition(fl);p.bones['DEF-foot.R'].getWorldPosition(fr);
+   const g0=p.obj.parent?p.obj.parent.getWorldPosition(new T.Vector3()).y:0,fy=A.fy+(B.fy-A.fy)*k,air=!m.idle&&sp>3.5?.035*Math.max(0,Math.sin(ph*4*Math.PI-1.2)):0,dy=(fy+air)-(Math.min(fl.y,fr.y)-g0);
+   hb.getWorldPosition(hw);hw.y+=dy*m.wL;hb.position.copy(hb.parent.worldToLocal(hw))}}
  function drive(p,Dq,hp){if(!TQ)TQ=tq();const Q=p.Q;
   for(const n of ORDER){const q=Q[n]||(Q[n]=tq());q.copy(Dq[n]).multiply(D.CAL[n]);const pq=Q[D.PAR[n]]&&ORDER.includes(D.PAR[n])?Q[D.PAR[n]]:D.SQ[D.PAR[n]];p.bones[n].quaternion.copy(TQ.copy(pq).invert().multiply(q))}
   const hv=p.bones['DEF-hips'].position;hv.copy(D.HOFF).applyQuaternion(Dq['DEF-hips']).add(hp).applyMatrix4(D.ROOTINV)}
@@ -381,7 +412,7 @@ const ATH=(()=>{
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
   for(const n of['liner','trim','bump','strap','cap','back','visor'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
-  dress(p,o);return p}
+  dress(p,o);if(!MOC.ready&&!p.obj.parent)try{mocInit(p)}catch(e){console.warn("mocap",e);MOC.ready=true}return p}
  function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
   const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;const Y=style(o),E=env();
   /* about a third of players wear an eye shield: clear, smoked or mirrored */
@@ -408,5 +439,5 @@ const ATH=(()=>{
   else if(Y.back==='init')k.back.material=texMat('B|i'+L+fg+ol,x=>{x.font='italic 900 150px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(L||'?',128,136);x.fillStyle=fg;x.fillText(L||'?',128,136)});
   const U_=uniform(o);p.mesh.material=U_;k.pads.material=U_;
   const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=false;if(nm_)k.numF.material=k.numB.material=nm_}
- return{load,make,dress,drive,get ready(){return !!D},get D(){return D},clip:n=>D&&D.clips[n],ORDER}})();
+ return{load,make,dress,drive,mo,cycle:sp=>MOC.ready?mocCycle(sp):2,get ready(){return !!D},get D(){return D},clip:n=>D&&D.clips[n],ORDER}})();
 window.ATH=ATH;
