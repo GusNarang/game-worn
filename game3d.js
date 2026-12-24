@@ -84,7 +84,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   P.logo.forEach(m=>m.material=logoMat(tm));P.vis.forEach(m=>{m.visible=(h>>3)%10<3;m.material=M.vis});const X=P.xt;X.belt.material=M.belt;X.towel.material=M.wt;X.towel.visible=skill&&(h>>7)%2===0;X.roll.material=M.st;X.roll.visible=big&&(h>>5)%3===0;
   const b=BUILD[role]||[1,1,1],v=1+((pgH(num+role)%7)-3)*.01;f.scale.set(b[0]*v,b[1]*(2-v),b[2]*v);
   if(u.ath){const hx=m=>'#'+m.color.getHexString(),sl=as===2||as===3||as===5;ATH.dress(u.ath,{jer:hx(M.j),pan:hx(M.p),sock:hx(M.sock),skin:SKIN[skin%SKIN.length],cleat:hx(M.shoe),glove:hx(M.glove),arm:sl?'#141518':as===4?hx(M.st):SKIN[skin%SKIN.length],
-   helm:hx(M.h),mask:hx(M.mask),stripe:hx(M.st),letter:String(tm.ab||tm.abbr||tm.name||'?')[0].toUpperCase(),num,numC:M.num,numOut:M.numE});athHide(f)}}
+   helm:hx(M.h),mask:hx(M.mask),stripe:hx(M.st),letter:String(tm.ab||tm.abbr||tm.name||'?')[0].toUpperCase(),abbr:String(tm.ab||tm.abbr||String(tm.name||'').split(/\s+/).map(w=>w[0]).join('')).replace(/[^A-Za-z]/g,'').slice(0,2),team:tm.name||tm.ab||'',tp:tm.p,ts:tm.s,num,numC:M.num,numOut:M.numE});athHide(f)}}
  const numFor=(q,i)=>{if(q===ctx.me)return String(S.num);if(q.mt&&q.mt.num)return String(q.mt.num);const h=pgH(q.role+i+ctx.o.def),r={OL:[50,79],QB:[3,17],RB:[20,34],WR:[80,89],TE:[81,88],DL:[90,99],LB:[40,58],CB:[20,39],S:[21,45]}[q.role]||[1,99];return String(r[0]+h%(r[1]-r[0]+1))};
  /* ---------- players: movement ----------
     Every joint has a target and eases toward it. Feet: the stride length is matched to speed so cleats don't skate.

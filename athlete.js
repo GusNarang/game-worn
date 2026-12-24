@@ -100,10 +100,17 @@ const ATH=(()=>{
   /* centre stripe: a band of fixed width over the crown ridge */
   const toSurf=(v)=>{const u=Math.atan2(v.x,v.z),ph=Math.acos(Math.max(-1,Math.min(1,(v.y/SY)/Math.hypot(v.x,v.y/SY,v.z/SZ))));return[u,ph]};
   const W=.17*R,S0=-.405*PI,S1=.66*PI;
-  G.stripe=grid(8,70,(a,b)=>{const s_=S0+(S1-S0)*b,u=s_<0?0:PI,ph=Math.abs(s_),p=base(u,Math.max(ph,.004));p.x+=(2*a-1)*W;const[uu,pp]=toSurf(p);return[uu,pp,.008*R]});
+  const ribbon=(x0,hw)=>grid(Math.max(2,Math.round(hw/R*40)),70,(a,b)=>{const s_=S0+(S1-S0)*b,u=s_<0?0:PI,ph=Math.abs(s_),p=base(u,Math.max(ph,.004));p.x+=x0*R+(2*a-1)*hw*R;const[uu,pp]=toSurf(p);return[uu,pp,.008*R]});
+  /* stripe patterns: one wide, two thin, wide with pinstripes, one narrow, three even */
+  G.stripes=[null,ribbon(0,.15),mergeT([ribbon(-.12,.04),ribbon(.12,.04)]),mergeT([ribbon(0,.09),ribbon(-.2,.028),ribbon(.2,.028)]),ribbon(0,.05),mergeT([ribbon(-.16,.045),ribbon(0,.045),ribbon(.16,.045)])];G.stripe=G.stripes[1];
   /* team decals on the side plates */
-  for(const sg of[-1,1]){const uc=sg*(PI/2+.32),pc=.41*PI,c=base(uc,pc),tu=base(uc+1e-3,pc).sub(base(uc-1e-3,pc)).normalize(),tv=base(uc,pc+1e-3).sub(base(uc,pc-1e-3)).normalize(),h=.4*R;
-   G['logo'+sg]=grid(10,10,(a,b)=>{const p=c.clone().addScaledVector(tu,(a*2-1)*h).addScaledVector(tv,(b*2-1)*h),[uu,pp]=toSurf(p);return[uu,pp,.026*R]},(a,b)=>[sg>0?a:a,1-b])}
+  const decal=(uc,pc,h,off,n=10)=>{const c=base(uc,pc),tu=base(uc+1e-3,pc).sub(base(uc-1e-3,pc)).normalize(),tv=base(uc,pc+1e-3).sub(base(uc,pc-1e-3)).normalize();
+   return grid(n,n,(a,b)=>{const p=c.clone().addScaledVector(tu,(a*2-1)*h).addScaledVector(tv,(b*2-1)*h),[uu,pp]=toSurf(p);return[uu,pp,off]},(a,b)=>[a,1-b])};
+  for(const sg of[-1,1])G['logo'+sg]=decal(sg*(PI/2+.3),.42*PI,.54*R,.028*R,14);
+  /* award stickers: a grid of spots over the back of the crown, filled in pairs */
+  const spots=[];for(const[du,dp]of[[0,0],[.22,.02],[.11,.09],[.33,.1],[0,.17],[.22,.18],[.44,.02],[.11,.25],[.33,.26],[.55,.12]])for(const sg of[-1,1])spots.push([sg*(2.05+du),(.2+dp)*PI]);
+  const SG=[];G.stk=k=>SG[k]||(SG[k]=k?mergeT(spots.slice(0,k).map(([u,p])=>decal(u,p,.075*R,.012*R,2))):null);
+  G.back=decal(PI-.55,.56*PI,.2*R,.012*R,4);
   /* the cage: every bar lies on one curved surface in front of the face, welded where they cross,
      and the bars sweep back to a side bar that runs down the front edge of each cheek guard */
   const v=(x,y,z)=>new T.Vector3(x*R,y*R,z*R);
@@ -144,7 +151,7 @@ const ATH=(()=>{
   /* each kit piece hangs on a bone: its rest matrix in that bone's space */
   const ix=n=>Dt.j.nodes.findIndex(x=>x.name===n);Dt.HANG={head:Dt.W[ix('DEF-head')].clone().invert(),chest:Dt.W[ix('DEF-spine.003')].clone().invert()}}
  function mergeT(list){const T=THREE,pos=[],nor=[],uv=[];for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);if(g.attributes.uv)uv.push(...g.attributes.uv.array)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));return g}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));if(uv.length/2===pos.length/3)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g}
  const MC=new Map();const mat=(k,f)=>{let m=MC.get(k);if(!m){m=f();MC.set(k,m)}return m};
  const numTex=(n,fg,bg)=>mat('n|'+n+fg,()=>{const c=document.createElement('canvas');c.width=256;c.height=200;const x=c.getContext('2d');x.font='900 170px "Barlow Condensed","Arial Narrow",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';
   x.lineWidth=14;x.strokeStyle=bg;x.strokeText(n,128,108);x.fillStyle=fg;x.fillText(n,128,108);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
@@ -153,6 +160,39 @@ const ATH=(()=>{
   x.fillStyle=c2;x.font='900 86px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(L,64,70);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.4,roughness:.3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})});
  const col=c=>new THREE.Color(c);
+ /* ---------- each team's helmet look, the same every time for that team ----------
+    finish (gloss, matte, metallic flake), stripe pattern, a mascot badge read from the team's name,
+    award stickers, and a flag, number or initials on the back */
+ const hsh=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+ const ICONS=[[/lion|tiger|panther|cougar|wildcat|cat|jaguar|leopard|bear|grizzl|bruin|dog|husk|wol|fox|coyote|bobcat|lynx|puma/i,'paw'],[/eagle|hawk|falcon|cardinal|raven|owl|bird|jay|osprey|condor|phoenix|griffin|crow|seahawk|duck/i,'wing'],
+  [/knight|spartan|trojan|warrior|viking|raider|crusader|titan|gladiator|patriot|minute|colonial|general|chief|brave/i,'shield'],[/ram|devil|bull|longhorn|ox|buffalo|bison|goat|demon|steer|stag|buck/i,'horns'],
+  [/thunder|lightning|bolt|charger|storm|volt|flash|electric|spark|power/i,'bolt'],[/pirate|buccaneer|corsair|sword|blade|saber|musket/i,'swords'],[/hurricane|cyclone|tornado|wave|tide|surf|wind/i,'swirl'],
+  [/star|comet|meteor|rocket|astro|galax|sky|sun|flame|fire|blaze|heat|torch/i,'star']];
+ const style=o=>{const key=String(o.team||o.letter||'')+'|'+(o.tp||o.jer),h=hsh(key),name=String(o.team||'');let icon=null;const last=name.trim().split(/\s+/).pop()||'';for(const t of[last,name]){for(const[r,i]of ICONS)if(r.test(t)){icon=i;break}if(icon)break}
+  if(!icon)icon=['block','circle','block','shield','star','circle'][h%6];
+  const mc=col(o.helm),hl=.3*mc.r+.59*mc.g+.11*mc.b,metal=(mc.r>.55&&mc.g>.4&&mc.b<.45&&mc.r>mc.b*1.6)||(hl>.55&&hl<.85&&Math.abs(mc.r-mc.b)<.08);
+  return{h,icon,stripe:[1,2,3,4,5,0,1,3][(h>>3)%8],finish:metal&&(h>>6)%3?'metal':(h>>8)%5===0?'matte':'gloss',stk:(h>>10)%3===0?2*(2+(h>>12)%4):0,back:['flag','num','init','flag',''][(h>>14)%5]}};
+ /* a bright stadium sky to reflect in the glossy shells */
+ let ENVT=null;const env=()=>{if(ENVT)return ENVT;const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#cfe0f5');g.addColorStop(.42,'#f4f6f8');g.addColorStop(.5,'#9aa3ad');g.addColorStop(.56,'#3d4a3c');g.addColorStop(1,'#1d2a1c');x.fillStyle=g;x.fillRect(0,0,512,256);
+  x.fillStyle='rgba(40,44,52,.55)';for(let i=0;i<512;i+=64)x.fillRect(i,96,48,26);x.fillStyle='#ffffff';for(let i=0;i<4;i++){x.fillRect(40+i*128,70,34,10)}x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.ellipse(150,40,30,16,0,0,7);x.fill();
+  ENVT=new THREE.CanvasTexture(c);ENVT.mapping=THREE.EquirectangularReflectionMapping;ENVT.colorSpace=THREE.SRGBColorSpace;return ENVT};
+ const ic=(x,kind,fg,ol,L)=>{const P=new Path2D();const st=(path,w=12)=>{x.lineJoin='round';x.lineWidth=w;x.strokeStyle=ol;x.stroke(path);x.fillStyle=fg;x.fill(path)};
+  const txt=(t,sz,y=134,it=1)=>{x.font=(it?'italic ':'')+'900 '+sz+'px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=sz*.16;x.strokeStyle=ol;x.strokeText(t,128,y);x.fillStyle=fg;x.fillText(t,128,y)};
+  if(kind==='paw'){const p=new Path2D();p.ellipse(128,160,58,50,0,0,7);for(const[a,b,r]of[[62,92,24],[100,58,26],[156,58,26],[194,92,24]])p.ellipse(a,b,r*.85,r,0,0,7);st(p,14)}
+  else if(kind==='wing'){const p=new Path2D();p.moveTo(28,170);p.bezierCurveTo(70,60,170,40,232,52);p.lineTo(196,84);p.lineTo(222,96);p.lineTo(180,120);p.lineTo(204,134);p.lineTo(150,152);p.lineTo(168,166);p.lineTo(96,182);p.closePath();st(p,12)}
+  else if(kind==='shield'){const p=new Path2D();p.moveTo(128,22);p.lineTo(220,52);p.bezierCurveTo(218,150,180,206,128,236);p.bezierCurveTo(76,206,38,150,36,52);p.closePath();st(p,12);x.save();const t=fg;fg=ol;ol=t;txt(L,104,124,0);x.restore()}
+  else if(kind==='horns'){const p=new Path2D();p.moveTo(40,40);p.bezierCurveTo(30,150,96,160,112,130);p.lineTo(96,118);p.bezierCurveTo(80,126,56,110,40,40);p.moveTo(216,40);p.bezierCurveTo(226,150,160,160,144,130);p.lineTo(160,118);p.bezierCurveTo(176,126,200,110,216,40);st(p,10);txt(L,96,178)}
+  else if(kind==='bolt'){const p=new Path2D();p.moveTo(150,16);p.lineTo(60,140);p.lineTo(118,140);p.lineTo(96,240);p.lineTo(200,104);p.lineTo(140,104);p.closePath();st(p,12)}
+  else if(kind==='swords'){const p=new Path2D();for(const s of[-1,1]){x.save();x.translate(128,128);x.rotate(s*.75);const q=new Path2D();q.moveTo(0,-118);q.lineTo(15,-96);q.lineTo(15,56);q.lineTo(-15,56);q.lineTo(-15,-96);q.closePath();q.rect(-50,52,100,20);q.rect(-11,72,22,40);x.lineWidth=12;x.strokeStyle=ol;x.stroke(q);x.fillStyle=fg;x.fill(q);x.restore()}}
+  else if(kind==='swirl'){x.lineCap='round';for(const[w,c]of[[34,ol],[20,fg]]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();for(let t=0;t<16;t+=.1){const r=8+t*6.2;x.lineTo(128+Math.cos(t)*r,128+Math.sin(t)*r)}x.stroke()}}
+  else if(kind==='star'){const p=new Path2D();for(let i=0;i<10;i++){const r=i%2?46:112,a=-Math.PI/2+i*Math.PI/5;p.lineTo(128+Math.cos(a)*r,136+Math.sin(a)*r)}p.closePath();st(p,12)}
+  else if(kind==='circle'){x.fillStyle=ol;x.beginPath();x.arc(128,128,118,0,7);x.fill();x.fillStyle=fg;x.beginPath();x.arc(128,128,100,0,7);x.fill();const t=fg;fg=ol;ol=t;txt(L,140,138,0)}
+  else txt(L.length>1?L:L,L.length>1?150:200,136)};
+ const texMat=(key,draw,extra)=>mat(key,()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  return new THREE.MeshPhysicalMaterial(Object.assign({map:t,transparent:true,alphaTest:.4,roughness:.25,clearcoat:1,clearcoatRoughness:.05,envMap:env(),envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},extra||{}))});
+ const contrast=(a,b,bg)=>{const L=c=>{const k=col(c);return .3*k.r+.59*k.g+.11*k.b},lb=L(bg),da=Math.abs(L(a)-lb)+col(a).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15,db=Math.abs(L(b)-lb)+col(b).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15;return da>=.18||da>=db?a:b};
+
  /* look: {jer,pan,sock,skin,cleat,glove,arm,belt,helm,mask,stripe,num,numOut,letter,num:'12'} */
  function colors(p,o){const T=THREE,cs=[o.jer,o.pan,o.sock,o.skin,o.cleat,o.glove,o.arm||o.skin,o.belt||'#1c1c1f'].map(c=>col(c).convertSRGBToLinear()),reg=D.reg,a=p.ca||(p.ca=new Float32Array(reg.length*3));
   for(let i=0;i<reg.length;i++){const c=cs[reg[i]];a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}
@@ -171,20 +211,27 @@ const ATH=(()=>{
   const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m);k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
   p.kit.shell=hang('DEF-head','head',Dt.G.shell,null,true);p.kit.mask=hang('DEF-head','head',Dt.G.mask,null,false);p.kit.stripe=hang('DEF-head','head',Dt.G.stripe,null,false);
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
-  for(const n of['liner','trim','bump','strap','cap'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');
+  for(const n of['liner','trim','bump','strap','cap','back'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
   dress(p,o);return p}
  function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
-  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap'])k[n].visible=hb;k.cap.visible=!hb;
-  k.shell.material=mat('h|'+o.helm,()=>new T.MeshPhysicalMaterial({color:col(o.helm),roughness:.3,metalness:.1,clearcoat:1,clearcoatRoughness:.06}));
+  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;const Y=style(o),E=env();
+  k.shell.material=mat('h|'+o.helm+Y.finish,()=>new T.MeshPhysicalMaterial(Y.finish==='metal'?{color:col(o.helm),roughness:.28,metalness:.75,clearcoat:1,clearcoatRoughness:.04,envMap:E,envMapIntensity:1.1}:Y.finish==='matte'?{color:col(o.helm),roughness:.62,metalness:0,clearcoat:.15,clearcoatRoughness:.5,envMap:E,envMapIntensity:.35}:{color:col(o.helm),roughness:.24,metalness:.05,clearcoat:1,clearcoatRoughness:.03,envMap:E,envMapIntensity:.75}));
   k.liner.material=mat('hl',()=>new T.MeshStandardMaterial({color:0x26272a,roughness:.95}));
   k.trim.material=mat('ht',()=>new T.MeshStandardMaterial({color:0x101113,roughness:.55,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
   k.bump.material=mat('hb|'+(o.bump||''),()=>new T.MeshStandardMaterial({color:col(o.bump||'#e6e7e9'),roughness:.42,side:T.DoubleSide}));
   k.strap.material=mat('hs',()=>new T.MeshStandardMaterial({color:0xd9dadc,roughness:.75}));
   k.cap.material=mat('hc|'+o.helm,()=>new T.MeshStandardMaterial({color:col(o.helm),roughness:.8}));
-  k.mask.material=mat('m|'+o.mask,()=>new T.MeshStandardMaterial({color:col(o.mask),roughness:.3,metalness:.25}));
-  k.stripe.material=mat('s|'+o.stripe,()=>new T.MeshPhysicalMaterial({color:col(o.stripe),roughness:.3,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));k.stripe.visible=hb&&!!o.stripe;
-  const lm=o.letter?logoTex(o.letter,o.jer,o.stripe||'#ffffff'):null;k.logoL.visible=k.logoR.visible=hb&&!!lm;if(lm)k.logoL.material=k.logoR.material=lm;
+  k.mask.material=mat('m|'+o.mask,()=>new T.MeshStandardMaterial({color:col(o.mask),roughness:.3,metalness:.25,envMap:E,envMapIntensity:.5}));
+  k.stripe.material=mat('s|'+o.stripe,()=>new T.MeshPhysicalMaterial({color:col(o.stripe),roughness:.3,clearcoat:1,envMap:E,envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  k.stripe.geometry=D.G.stripes[Y.stripe]||D.G.stripes[1];k.stripe.visible=hb&&!!o.stripe&&Y.stripe>0;
+  const tp=o.tp||o.jer,ts=o.ts||o.stripe||'#ffffff',fg=contrast(tp,ts,o.helm),ol=contrast('#ffffff','#15171c',fg),L=String(o.abbr||o.letter||'').toUpperCase().slice(0,Y.icon==='block'?2:1);
+  if(o.letter||o.team){const lm=texMat('L|'+Y.icon+L+fg+ol,x=>ic(x,Y.icon,fg,ol,L||'?'));k.logoL.material=k.logoR.material=lm}else k.logoL.visible=k.logoR.visible=false;
+  const sk=Y.stk&&D.G.stk(Y.stk);k.stk.visible=hb&&!!sk;if(sk){k.stk.geometry=sk;const si=['star','paw','bolt','star','wing'].includes(Y.icon)&&Y.icon!=='wing'?Y.icon:['star','football'][Y.h%2];
+   k.stk.material=texMat('S|'+si+fg,x=>{if(si==='football'){x.translate(128,128);x.rotate(-.5);x.fillStyle='#ffffff';x.beginPath();x.ellipse(0,0,120,72,0,0,7);x.fill();x.fillStyle='#6b3a1f';x.beginPath();x.ellipse(0,0,106,60,0,0,7);x.fill();x.fillStyle='#fff';x.fillRect(-40,-6,80,12);for(let i=-30;i<=30;i+=15)x.fillRect(i-3,-18,6,36)}else ic(x,si,fg,ol,'')})}
+  k.back.visible=hb&&!!Y.back;if(Y.back==='flag')k.back.material=texMat('B|flag',x=>{x.fillStyle='#ffffff';x.fillRect(8,60,240,136);for(let i=0;i<7;i++){x.fillStyle='#b22234';x.fillRect(8,60+i*19.4,240,9.7)}x.fillStyle='#3c3b6e';x.fillRect(8,60,104,73);x.fillStyle='#fff';for(let i=0;i<5;i++)for(let j=0;j<4;j++)x.fillRect(18+i*20,68+j*17,4,4)});
+  else if(Y.back==='num')k.back.material=texMat('B|n'+o.num+fg+ol,x=>{x.font='900 170px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(String(o.num||''),128,136);x.fillStyle=fg;x.fillText(String(o.num||''),128,136)});
+  else if(Y.back==='init')k.back.material=texMat('B|i'+L+fg+ol,x=>{x.font='italic 900 150px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(L||'?',128,136);x.fillStyle=fg;x.fillText(L||'?',128,136)});
   k.pads.material=mat('p|'+o.jer,()=>new T.MeshStandardMaterial({color:col(o.jer),roughness:.7}));
   const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=!!nm_;if(nm_)k.numF.material=k.numB.material=nm_}
  return{load,make,dress,drive,get ready(){return !!D},clip:n=>D&&D.clips[n],ORDER}})();
