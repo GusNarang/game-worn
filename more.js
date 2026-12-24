@@ -93,7 +93,7 @@ function rcoGet(){if(!isCo()||S.asst)return null;const me=S.team,r=S.rco;if(r&&T
 const MOCK=['“Some guys can coach. Some guys get hired.”','“I’d say it was close, but I don’t lie.”','“Tell him to call me when he figures it out.”','“We didn’t even open the playbook.”'];
 const LcoachAdvance=coachAdvance;
 coachAdvance=function(lg){const n0=S.clog.length,was=S.sea&&!S.sea.post;LcoachAdvance(lg);if(!isCo()||S.asst)return;try{const g=S.clog.length>n0?S.clog[0]:null,H=S.hc;
- if(g){const won=g.u>g.v,big=isRiv(S.team,g.o)||!was;if(big||Math.random()<.35)cqAdd('press',{o:g.o,won,u:g.u,v:g.v});
+ if(g){const won=g.u>g.v,big=isRiv(S.team,g.o)||!was;if(window.PRESS_DONE===g.o)window.PRESS_DONE=null;else if(big||Math.random()<.35)cqAdd('press',{o:g.o,won,u:g.u,v:g.v});
   const rc=rcoGet();if(rc&&g.o===rc.t){if(won){rc.w++;rc.st=Math.max(1,rc.st+1)}else{rc.l++;rc.st=Math.min(-1,rc.st-1);H.mor=cl(H.mor-2,0,100);cqAdd('mock',{n:rc.n,t:rc.t})}
    if(rc.st>=3&&TEAMS[rc.t].stage!=='pro'||rc.st>=4){const old=rc.n;S.foeN=S.foeN||{};S.foeN[rc.t]=newName();S.rcoF=(S.rcoF||0)+1;H.hof+=1;addPaper(team(rc.t).nick+' fire '+lastN(old),`${old} is out at ${team(rc.t).name} after ${rc.st} straight losses to ${team(S.team).name}`,`He never figured out Coach ${lastN(H.name)}. His replacement, ${S.foeN[rc.t]}, says he’s “not worried about the rivalry.” We’ll see.`);S.rco=null;rcoGet()}}}
  if(S.discL){S.discL.w--;if(S.discL.w<=0){const d=S.discL;S.discL=null;if(Math.random()<.45)cqAdd('scandal',d)}}

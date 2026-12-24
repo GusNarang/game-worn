@@ -246,7 +246,9 @@ const ATH=(()=>{
   const merge=gs=>{let n=0;for(const q of gs)n+=q.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3),I=[];let o=0;for(const q of gs){const qi=q.index?q.index.array:[...Array(q.attributes.position.count).keys()];P.set(q.attributes.position.array,o*3);Nn.set(q.attributes.normal.array,o*3);for(const v of qi)I.push(v+o);o+=q.attributes.position.count}const m=new T.BufferGeometry();m.setAttribute('position',new T.BufferAttribute(P,3));m.setAttribute('normal',new T.BufferAttribute(Nn,3));m.setIndex(I);return m};
   const eyes=[];for(const sg of[-1,1]){const e=new T.SphereGeometry(ER,20,14);e.translate(sg*.033*s,ey,ez);eyes.push(e)}
   const eg=new T.BufferGeometry();{let n=0;for(const q of eyes)n+=q.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3),U=new Float32Array(n*2),I=[];let o=0;for(const q of eyes){P.set(q.attributes.position.array,o*3);Nn.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);for(const v of q.index.array)I.push(v+o);o+=q.attributes.position.count}eg.setAttribute('position',new T.BufferAttribute(P,3));eg.setAttribute('normal',new T.BufferAttribute(Nn,3));eg.setAttribute('uv',new T.BufferAttribute(U,2));eg.setIndex(I)}
+  FACEPT={mouth:[0,Yd(.0642),fz(0,.0642)-.0035*s],eyes:[-.033*s,.033*s].map(x=>[x,ey,ez]),ER,s,brim:[0,Yd(.19),fz(0,.19)+.05*s],chin:[0,Yd(.01),fz(0,.01)]};
   return{fhead:head,fskin:merge(parts),feyes:eg,Y0,s}}
+ let FACEPT=null;
  const FTX=new Map();
  const HAIRS=['#1b1410','#2a1d15','#3b2a1e','#5a4330','#8a6a48','#6e6a66','#a8a29b','#c9b48a'],IRIS=['#4a2f1c','#5b3a20','#3a2716','#43617a','#5e7347','#6a5a3a'];
  function faceTex(skinLin,seed){const key=skinLin.getHexString()+'|'+seed;if(FTX.has(key))return FTX.get(key);const T=THREE;
@@ -298,6 +300,13 @@ const ATH=(()=>{
   /* everything below is built in the body's rest space (y up, facing +z), then hung on a bone */
   const r=Math.max(hs.x,hs.z)*.6,G={},cy=hc.y+.02,cz=hc.z-.01;
   helmGeo(G,r,cy,cz);try{const fg=faceGeo(Dt);G.fhead=fg.fhead;G.fskin=fg.fskin;G.feyes=fg.feyes}catch(e){console.warn('face',e)}
+  try{/* a polo collar on the shoulders, and the sideline headset over the cap */
+   const nb=Dt.box['DEF-neck'],ny=nb?nb.min.y+.012:b.min.y-.05,nz=nb?(nb.min.z+nb.max.z)/2+.005:hc.z-.03,PI=Math.PI;
+   const c1=new T.CylinderGeometry(.066,.074,.034,32,1,true,.42,PI*2-.84);c1.translate(0,ny+.02,nz);const c2=new T.CylinderGeometry(.075,.098,.03,32,1,true,.5,PI*2-1);c2.translate(0,ny-.006,nz);G.collar=mergeT([c1,c2]);
+   const Y0=b.min.y,hx=.099,hy=Y0+.127,hz=-.008,parts=[];const band=new T.TorusGeometry(.104,.0065,6,32,PI+.62);band.rotateZ(-.31);band.scale(1,1.02,1);band.translate(0,Y0+.2,hz);parts.push(band);
+   for(const s of[-1,1]){const cup=new T.CylinderGeometry(.03,.03,.022,20);cup.rotateZ(PI/2);cup.translate(s*(hx+.008),hy,hz);parts.push(cup);const pad=new T.CylinderGeometry(.024,.026,.012,18);pad.rotateZ(PI/2);pad.translate(s*(hx+.022),hy,hz);parts.push(pad)}
+   const boom=new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-hx-.012,hy-.01,hz+.01),new T.Vector3(-hx+.006,hy-.04,.07),new T.Vector3(-.03,Y0+.07,.128)]),16,.0032,6,false);parts.push(boom);const tip=new T.SphereGeometry(.009,10,8);tip.scale(1.3,1,1);tip.translate(-.028,Y0+.07,.13);parts.push(tip);
+   for(const p of parts){if(p.index===null){}}G.headset=mergeT(parts.map(p=>{if(p.attributes.uv)p.deleteAttribute('uv');return p}))}catch(e){console.warn('outfit',e)}
   /* shoulder pads under the jersey and the numbers on it */
   const ua=Dt.head[Dt.jName.indexOf('DEF-upper_arm.L')],sw=Math.abs(ua.x),sy=ua.y,ch2=Dt.box['DEF-spine.003'],front=ch2.max.z,back=ch2.min.z;
   const TR=Dt.TOR,zc=TR.zc,rx=sw+.045,rz=Math.max(.14,(front-back)*.6),ry=.115,pcy=sy-.03,n_=2.7,PI_=Math.PI,P0=.13*PI_;
@@ -434,11 +443,11 @@ const ATH=(()=>{
  const UNI=new Map();const uniform=o=>{const C=cut(o),jer=o.jer,tp=o.tp||jer,ts=o.ts||'#ffffff',white=lumC(jer)>.8,
   t1=white?(lumC(tp)>.8?ts:tp):(near(jer,tp)?(near(ts,jer)?'#ffffff':ts):tp),t2=lumC(t1)>.55?(white?'#1b1d22':'#15171c'):'#ffffff',
   nC=o.numC||t2,nO=near(nC,t1)?t2:t1,num=String(o.num==null?'':o.num),nm=(o.noName?'':(o.name||(C.name?SURN[hsh('n'+num+(o.team||''))%SURN.length]:''))).toUpperCase(),
-  key=[jer,o.pan,t1,t2,nC,nO,num,C.name?nm:'',C.h].join('|');
+  key=[jer,o.pan,t1,t2,nC,nO,num,C.name?nm:'',C.h,o.ref?'R':''].join('|');
   if(UNI.has(key)){const m=UNI.get(key);UNI.delete(key);UNI.set(key,m);return m}
   const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(.5,.5);
   /* fabric: the base, a faint weave, darker down the sides where the light falls off */
-  x.save();x.translate(0,16);x.scale(1,.96);x.fillStyle=jer;x.fillRect(0,0,1024,400);
+  x.save();x.translate(0,16);x.scale(1,.96);x.fillStyle=jer;x.fillRect(0,0,1024,400);if(o.ref){x.fillStyle='#141414';for(let i=0;i<1024;i+=36)x.fillRect(i,0,17,400)}
   const shade=(x0,x1,y0,y1)=>{const g=x.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(x0,y0,x1-x0,y1-y0)};
   /* side panels under the arms (the seam sits at x 0 and 1024; the other side at 512) */
   if(C.side){for(const cx of[0,512,1024]){x.fillStyle=C.side===2?t1:'rgba(0,0,0,.28)';x.fillRect(cx-64,70,128,330);x.fillStyle=t2;if(C.side===2){x.fillRect(cx-68,70,5,330);x.fillRect(cx+63,70,5,330)}}}
@@ -509,14 +518,28 @@ const ATH=(()=>{
   const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m||mat('nil',()=>new T.MeshBasicMaterial({visible:false})));k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
   p.kit.shell=hang('DEF-head','head',Dt.G.shell,null,true);p.kit.mask=hang('DEF-head','head',Dt.G.mask,null,false);p.kit.stripe=hang('DEF-head','head',Dt.G.stripe,null,false);
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
-  for(const n of['liner','trim','bump','strap','cap','back','visor','shades','fhead','fskin','feyes'])if(Dt.G[n])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap'||n==='fhead');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
+  for(const n of['liner','trim','bump','strap','cap','back','visor','shades','fhead','fskin','feyes','headset'])if(Dt.G[n])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap'||n==='fhead');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
+  if(FACEPT){const T=THREE,F_=FACEPT,hold=hang('DEF-head','head',new T.BufferGeometry(),null);hold.visible=true;const fx={hold};
+   const mo=new T.Mesh(new T.SphereGeometry(1,20,10),null);mo.scale.set(.0185*F_.s,.008*F_.s,.006*F_.s);mo.position.set(...F_.mouth);hold.add(mo);fx.mouth=mo;
+   const tg=new T.CylinderGeometry(.021*F_.s,.021*F_.s,.0055*F_.s,20,1,true,-.9,1.8);tg.rotateY(Math.PI);const te=new T.Mesh(tg,null);te.position.set(F_.mouth[0],F_.mouth[1]+.0022*F_.s,F_.mouth[2]-.016*F_.s);hold.add(te);fx.teeth=te;
+   const tl=new T.Mesh(new T.CylinderGeometry(.0195*F_.s,.0195*F_.s,.004*F_.s,20,1,true,-.8,1.6),null);tl.geometry.rotateY(Math.PI);tl.position.set(F_.mouth[0],F_.mouth[1]-.004*F_.s,F_.mouth[2]-.0155*F_.s);hold.add(tl);fx.teethL=tl;
+   fx.lidC=[];fx.lidS=[];for(const e of F_.eyes){const c=new T.Mesh(new T.SphereGeometry(F_.ER*1.1,22,12,0,Math.PI*2,0,2.15),null);c.rotation.x=.25;c.position.set(...e);hold.add(c);fx.lidC.push(c);
+    const q=new T.Mesh(new T.SphereGeometry(F_.ER*1.09,22,10,0,Math.PI*2,0,1.62),null);q.rotation.x=.36;q.position.set(e[0],e[1]+.0004,e[2]);hold.add(q);fx.lidS.push(q);
+    const lo=new T.Mesh(new T.SphereGeometry(F_.ER*1.07,22,6,0,Math.PI*2,1.95,1.2),null);lo.position.set(...e);hold.add(lo);(fx.lidL||(fx.lidL=[])).push(lo)}
+   for(const m of[mo,te,tl,...fx.lidC,...fx.lidS,...fx.lidL])m.visible=false;p.kit.fx=fx}
+  if(Dt.G.collar)p.kit.collar=hang('DEF-spine.003','chest',Dt.G.collar,null,true);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
   dress(p,o);if(!MOC.ready&&!p.obj.parent)try{mocInit(p)}catch(e){console.warn("mocap",e);MOC.ready=true}return p}
- function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
-  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;if(k.fhead){const on=!hb&&!o.noFace;k.fhead.visible=k.fskin.visible=k.feyes.visible=on;if(on){const sl=col(o.skin||'#c58c5c').convertSRGBToLinear(),sd=o.faceSeed!=null?o.faceSeed:Math.abs(hsh('f'+(o.name||'')+(o.team||'')+(o.num||''))|0)%9973,ft=faceTex(sl,sd);
-   k.fhead.material=mat('fh|'+sl.getHexString()+'|'+sd,()=>new T.MeshPhysicalMaterial({map:ft.tx,roughness:.62,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
-   k.fskin.material=mat('fs|'+sl.getHexString(),()=>new T.MeshPhysicalMaterial({color:sl.clone().multiplyScalar(.97),roughness:.6,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
-   k.feyes.material=mat('fe|'+sd,()=>new T.MeshPhysicalMaterial({map:ft.et,roughness:.08,clearcoat:1,clearcoatRoughness:.05}))}}if(k.shades){k.shades.visible=!!o.shades;if(o.shades)k.shades.material=mat('shades',()=>new T.MeshStandardMaterial({color:0x0c0d10,roughness:.12,metalness:.55}))}const Y=style(o),E=env();
+ function face(p,e){const fx=p.kit&&p.kit.fx;if(!fx)return;const on=!!fx.on&&p.kit.fhead.visible,op=Math.max(0,Math.min(1,e.open||0)),sm=Math.max(0,Math.min(1,e.smile||0)),bl=!!e.blink,sq=Math.max(0,Math.min(1,e.squint||0)),s=FACEPT.s,M=FACEPT.mouth;
+  fx.mouth.visible=on&&op>.04;fx.mouth.scale.set((.0175+.006*sm+.002*op)*s,(.0015+.0105*op)*s,.006*s);fx.mouth.position.set(M[0],M[1]-.003*op*s+.001*sm*s,M[2]);
+  fx.teeth.visible=on&&(op>.12||sm>.5);fx.teethL.visible=on&&op>.45;fx.teeth.scale.set(1+.15*sm,1,1);
+  for(let i=0;i<fx.lidC.length;i++){fx.lidC[i].visible=on&&bl;fx.lidS[i].visible=on&&!bl&&sq>.35;fx.lidL[i].visible=on&&!bl&&(sq>.35||sm>.5)}}
+ function dress(p,o){const T=THREE;p._o=o;colors(p,o);const k=p.kit;
+  const hb=!o.cap&&!o.bare;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!!o.cap;if(k.headset){k.headset.visible=!!o.headset;if(o.headset)k.headset.material=mat('hset',()=>new T.MeshStandardMaterial({color:0x1a1b1e,roughness:.45,metalness:.25}))}if(k.collar){k.collar.visible=!!o.collar;if(o.collar)k.collar.material=mat('col|'+o.jer+(o.wet?'w':''),()=>new T.MeshStandardMaterial({color:col(o.jer).convertSRGBToLinear(),roughness:o.wet?.4:.85,side:T.DoubleSide}))}if(k.fhead){const on=!hb&&!o.noFace;k.fhead.visible=k.fskin.visible=k.feyes.visible=on;if(on){const sl=col(o.skin||'#c58c5c').convertSRGBToLinear(),sd=o.faceSeed!=null?o.faceSeed:p._fs!=null?p._fs:Math.abs(hsh('f'+(o.name||'')+(o.team||'')+(o.num||''))|0)%9973,ft=faceTex(sl,sd);p._fs=sd;
+   const wt=o.wet?1:0;k.fhead.material=mat('fh|'+sl.getHexString()+'|'+sd+'|'+wt,()=>new T.MeshPhysicalMaterial({map:ft.tx,roughness:wt?.32:.62,clearcoat:wt?.9:0,clearcoatRoughness:.15,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
+   k.fskin.material=mat('fs|'+sl.getHexString()+'|'+wt,()=>new T.MeshPhysicalMaterial({color:sl.clone().multiplyScalar(.97),roughness:wt?.3:.6,clearcoat:wt?.9:0,clearcoatRoughness:.15,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
+   k.feyes.material=mat('fe|'+sd,()=>new T.MeshPhysicalMaterial({map:ft.et,roughness:.08,clearcoat:1,clearcoatRoughness:.05}))}
+   const fx=k.fx;if(fx){fx.on=on;if(on){fx.mouth.material=mat('fmo',()=>new T.MeshStandardMaterial({color:0x2a0e0c,roughness:.9}));fx.teeth.material=fx.teethL.material=mat('fte',()=>new T.MeshStandardMaterial({color:0xd9d2c2,roughness:.35,side:T.DoubleSide}));for(const l of[...fx.lidC,...fx.lidS,...fx.lidL])l.material=k.fskin.material}face(p,{})}}if(k.shades){k.shades.visible=!!o.shades;if(o.shades)k.shades.material=mat('shades',()=>new T.MeshStandardMaterial({color:0x0c0d10,roughness:.12,metalness:.55}))}const Y=style(o),E=env();
   /* about a third of players wear an eye shield: clear, smoked or mirrored */
   const vh=hsh('v'+o.num+(o.team||'')),vt=o.visor!=null?o.visor:(vh%100<34?['clear','smoke','smoke','mirror'][vh>>8&3]:'');k.visor.visible=hb&&!!vt;
   if(vt)k.visor.material=mat('v|'+vt,()=>new T.MeshPhysicalMaterial(vt==='clear'?{color:0xe8f0f4,transparent:true,opacity:.18,roughness:.02,metalness:0,clearcoat:1,envMap:E,envMapIntensity:1.2,side:T.DoubleSide,depthWrite:false}:
@@ -541,5 +564,5 @@ const ATH=(()=>{
   else if(Y.back==='init')k.back.material=texMat('B|i'+L+fg+ol,x=>{x.font='italic 900 150px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(L||'?',128,136);x.fillStyle=fg;x.fillText(L||'?',128,136)});
   const U_=uniform(o);p.mesh.material=U_;k.pads.material=U_;
   const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=false;if(nm_)k.numF.material=k.numB.material=nm_}
- return{load,make,dress,drive,mo,cycle:sp=>MOC.ready?mocCycle(sp):2,get ready(){return !!D},get D(){return D},clip:n=>D&&D.clips[n],ORDER}})();
+ return{load,make,dress,face,drive,mo,cycle:sp=>MOC.ready?mocCycle(sp):2,get ready(){return !!D},get D(){return D},clip:n=>D&&D.clips[n],ORDER}})();
 window.ATH=ATH;
