@@ -193,8 +193,12 @@ const ATH=(()=>{
   for(let k=1;k<st.length;k++)st[k].translate(0,0,0);
   G.strap=mergeT(st.map((g,k)=>k?g:g));
   /* referees: a plain cap instead */
-  const cap=new T.SphereGeometry(.86*R,24,12,0,PI*2,0,PI*.5);cap.scale(1,.95,1.08);const brim=new T.CylinderGeometry(.6*R,.6*R,.012*R*4,20,1,false,-PI/2,PI);brim.scale(1.2,1,1.15);brim.translate(0,0,.62*R);
-  G.cap=mergeT([cap,brim].map(g=>g.translate(0,cy-.05*R,cz)))}
+  /* a ball cap that fits: the crown covers the top of the head down to the forehead, the brim shades the eyes */
+  const cap=new T.SphereGeometry(.95*R,28,12,0,PI*2,0,PI*.5);cap.scale(1,.94,1.06);const brim=new T.CylinderGeometry(.56*R,.56*R,.045*R,24,1,false,-PI/2,PI);brim.scale(1.12,1,1.22);brim.rotateX(.2);brim.translate(0,-.03*R,.72*R);
+  G.cap=mergeT([cap,brim].map(g=>g.translate(0,cy+.03*R,cz)));
+  /* sunglasses for the coaches: two lenses, a bridge, the arms back to the ears */
+  const sh=[];for(const sg of[-1,1]){const l=new T.SphereGeometry(.2*R,16,8);l.scale(1.12,.66,.3);l.translate(sg*.25*R,cy-.31*R,cz+1.03*R);sh.push(l);const arm=new T.BoxGeometry(.03*R,.04*R,.75*R);arm.translate(sg*.5*R,cy-.27*R,cz+.55*R);sh.push(arm)}
+  const br=new T.BoxGeometry(.12*R,.03*R,.03*R);br.translate(0,cy-.27*R,cz+1.08*R);sh.push(br);const tp=new T.BoxGeometry(.98*R,.035*R,.04*R);tp.translate(0,cy-.24*R,cz+1.05*R);sh.push(tp);G.shades=mergeT(sh)}
  function gearGeo(Dt){const T=THREE,b=Dt.box['DEF-head'],hc=b.min.clone().add(b.max).multiplyScalar(.5),hs=b.max.clone().sub(b.min);
   /* everything below is built in the body's rest space (y up, facing +z), then hung on a bone */
   const r=Math.max(hs.x,hs.z)*.6,G={},cy=hc.y+.02,cz=hc.z-.01;
@@ -334,7 +338,7 @@ const ATH=(()=>{
   return{'0':[T_,B,L,R],'1':[[2.6,0,t,10],[1,0,3.5,t]],'2':[T_,RU,M,LD,B],'3':[T_,R,[1.6,m,W-1.6,t],B],'4':[LU,M,R],'5':[T_,LU,M,RD,B],'6':[T_,L,M,RD,B],'7':[T_,R],'8':[T_,B,L,R,M],'9':[T_,LU,M,R,B]}})();
  const UNI=new Map();const uniform=o=>{const C=cut(o),jer=o.jer,tp=o.tp||jer,ts=o.ts||'#ffffff',white=lumC(jer)>.8,
   t1=white?(lumC(tp)>.8?ts:tp):(near(jer,tp)?(near(ts,jer)?'#ffffff':ts):tp),t2=lumC(t1)>.55?(white?'#1b1d22':'#15171c'):'#ffffff',
-  nC=o.numC||t2,nO=near(nC,t1)?t2:t1,num=String(o.num==null?'':o.num),nm=(o.name||(C.name?SURN[hsh('n'+num+(o.team||''))%SURN.length]:'')).toUpperCase(),
+  nC=o.numC||t2,nO=near(nC,t1)?t2:t1,num=String(o.num==null?'':o.num),nm=(o.noName?'':(o.name||(C.name?SURN[hsh('n'+num+(o.team||''))%SURN.length]:''))).toUpperCase(),
   key=[jer,o.pan,t1,t2,nC,nO,num,C.name?nm:'',C.h].join('|');
   if(UNI.has(key)){const m=UNI.get(key);UNI.delete(key);UNI.set(key,m);return m}
   const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(.5,.5);
@@ -410,11 +414,11 @@ const ATH=(()=>{
   const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m);k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
   p.kit.shell=hang('DEF-head','head',Dt.G.shell,null,true);p.kit.mask=hang('DEF-head','head',Dt.G.mask,null,false);p.kit.stripe=hang('DEF-head','head',Dt.G.stripe,null,false);
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
-  for(const n of['liner','trim','bump','strap','cap','back','visor'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
+  for(const n of['liner','trim','bump','strap','cap','back','visor','shades'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
   dress(p,o);if(!MOC.ready&&!p.obj.parent)try{mocInit(p)}catch(e){console.warn("mocap",e);MOC.ready=true}return p}
  function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
-  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;const Y=style(o),E=env();
+  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;if(k.shades){k.shades.visible=!!o.shades;if(o.shades)k.shades.material=mat('shades',()=>new T.MeshStandardMaterial({color:0x0c0d10,roughness:.12,metalness:.55}))}const Y=style(o),E=env();
   /* about a third of players wear an eye shield: clear, smoked or mirrored */
   const vh=hsh('v'+o.num+(o.team||'')),vt=o.visor!=null?o.visor:(vh%100<34?['clear','smoke','smoke','mirror'][vh>>8&3]:'');k.visor.visible=hb&&!!vt;
   if(vt)k.visor.material=mat('v|'+vt,()=>new T.MeshPhysicalMaterial(vt==='clear'?{color:0xe8f0f4,transparent:true,opacity:.18,roughness:.02,metalness:0,clearcoat:1,envMap:E,envMapIntensity:1.2,side:T.DoubleSide,depthWrite:false}:

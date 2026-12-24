@@ -810,3 +810,17 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 .board:has(.arena.c3) .dock .cards>button>svg{display:none}
 .board:has(.arena.c3) .dock .cards>button{padding-block:7px}
 @media (max-aspect-ratio:3/4){.board:has(.arena.c3) .dock .cards>button small,.board:has(.arena.c3) .dock .cards>button>span:not(:first-of-type){display:none}}
+/* game-day scenes play like film: the game's panels step aside, letterbox bars come in, a fade at each end */
+.board.cine>*:not(.film3):not(.scx){opacity:0!important;pointer-events:none!important;transition:opacity .45s ease}
+.scx{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.scx .lb{position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s cubic-bezier(.2,.7,.2,1)}
+.scx .lb.t{top:0}.scx .lb.b{bottom:0}
+.scx.on .lb{height:max(0px,calc((100% - 100vw / 2.39) / 2))}
+@media (max-aspect-ratio:1/1){.scx.on .lb{height:7%}}
+.scx .fd{position:absolute;inset:0;background:#000;opacity:1}
+.scx .cap{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);font-family:var(--d);font-weight:400;font-size:clamp(14px,2.2vw,20px);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap;opacity:0;transition:opacity 1s .6s}
+.scx.on .cap{opacity:1}
+.scx .sk{position:absolute;right:14px;top:2.2%;font:600 10px/1 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.scx.out{opacity:0;transition:opacity .6s ease}
+.g3.cine>.film3{filter:none!important}
+.board .scx{position:absolute!important;inset:0;z-index:6!important}

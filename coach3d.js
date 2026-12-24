@@ -67,8 +67,7 @@ async function c3Snap(o){const el=$('#arn');if(!el||!c3Can())return false;const 
    const g=c3Over(el),a=!snapAt?teleA:Math.max(0,teleA*(1-(now-snapAt)/450));c3Routes(g,sim,a);requestAnimationFrame(loop)};requestAnimationFrame(loop)})}
 /* ---------- game-day moments ---------- */
 const gdCan=()=>typeof GM3!=='undefined'&&!!window.THREE&&!window.FAST;
-async function gdScene(kind,o){if(!gdCan())return false;const el=$('#arn');if(!el)return false;try{const at=()=>c3Attach(el,{home:o.home,off:o.team,def:o.opp,pos:25,tg:10},true);let ok=at();for(let i=0;i<60&&!(ok&&GM3.on&&GM3.dbg.W);i++){await new Promise(r=>setTimeout(r,100));if(!el.isConnected)return false;if(i%10===9)ok=at()}if(!ok||!GM3.on)return false;el.classList.add('a3','gdh');
- const cap={runout:'Taking the field',half:'Halftime',shake:'Postgame handshake',bath:'The bucket'}[kind],tip=document.createElement('div');tip.className='c3tip gd';tip.innerHTML=`<b>${esc(cap||'')}</b><span>Tap to skip</span>`;el.append(tip);
- const r=await GM3.scene(kind,o);tip.remove();el.classList.remove('gdh');return r}catch(e){console.warn('gameday',e);return false}}
+async function gdScene(kind,o){if(!gdCan())return false;const el=$('#arn');if(!el)return false;try{const at=()=>c3Attach(el,{home:o.home,off:o.team,def:o.opp,pos:25,tg:10},true);let ok=at();for(let i=0;i<60&&!(ok&&GM3.on&&GM3.dbg.W);i++){await new Promise(r=>setTimeout(r,100));if(!el.isConnected)return false;if(i%10===9)ok=at()}if(!ok||!GM3.on)return false;if(window.ATH&&!ATH.ready&&ATH.load)try{await Promise.race([ATH.load(),new Promise(r=>setTimeout(r,6000))])}catch(e){}el.classList.add('a3');
+ const cap={runout:'Taking the field',half:'Halftime',shake:'Postgame',bath:'The bucket'}[kind];const r=await GM3.scene(kind,{...o,cap});return r}catch(e){console.warn('gameday',e);return false}}
 /* after the final: the handshake, and the bucket for a big win */
 async function gdEnd(o){if(!gdCan())return;await gdScene('shake',o);if(o.won&&o.big)await gdScene('bath',o)}
