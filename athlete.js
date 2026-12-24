@@ -108,9 +108,9 @@ const ATH=(()=>{
      and the bars sweep back to a side bar that runs down the front edge of each cheek guard */
   const v=(x,y,z)=>new T.Vector3(x*R,y*R,z*R);
   const yT=Pn(0,.47*PI,0).p.y/R-.035,yB=-1.04;
-  const M=(th,h)=>{const c2=Math.cos(th)**2,y=yT+(yB-yT)*h+.06*Math.pow(1-h,4)*c2-.09*sm(.55,1,h)*c2,zF=1.25+.3*sm(0,.45,h)-.16*sm(.68,1,h),a=1.02-.36*sm(.3,1,h),b=.95;return v(a*Math.sin(th),y,zF-b*(1-Math.cos(th)))};
+  const M=(th,h)=>{const c2=Math.cos(th)**2,y=yT+(yB-yT)*h+.06*Math.pow(1-h,4)*c2-.09*sm(.55,1,h)*c2,zF=1.25+.3*sm(0,.45,h)-.16*sm(.68,1,h),a=1.02-.28*sm(.3,1,h),b=.95;return v(a*Math.sin(th),y,zF-b*(1-Math.cos(th)))};
   /* the side bar: just off the shell along the cheek guard, found at each bar height */
-  const SU=.88,side=(sg,h)=>{const y=(yT+(yB-yT)*h)*R;let lo=.46*PI,hi=.9*PI;for(let k=0;k<26;k++){const m=(lo+hi)/2;if(Pn(SU,m,0).p.y>y)lo=m;else hi=m}return Pn(sg*SU,(lo+hi)/2,.055*R).p};
+  const side=(sg,h)=>{const SU=.88+.42*sm(.25,1,h),y=(yT+(yB-yT)*h)*R;let lo=.46*PI,hi=.9*PI;for(let k=0;k<26;k++){const m=(lo+hi)/2;if(Pn(SU,m,0).p.y>y)lo=m;else hi=m}return Pn(sg*SU,(lo+hi)/2,.055*R).p};
   const H=[0,.4,.66,.9],TH=[.12,.56],bars=[],RB=.04*R;
   const tube=(pts,n)=>bars.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),n,RB,8,false));
   for(const h of H){const pts=[side(-1,h)];for(const th of[-1.02,-.72,-.4,-.15,0,.15,.4,.72,1.02])pts.push(M(th,h));pts.push(side(1,h));tube(pts,64)}
