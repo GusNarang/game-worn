@@ -27,15 +27,15 @@ function traits0(seed,o){const r=rng(hashS(seed)),R=(a,b)=>a+r()*(b-a);const age
  const styles=tex==='coily'?{buzz:3,fade:4,hightop:1.5,waves:2.5,locs:2,twists:1.5,bald:old?2:.3}:tex==='wavy'?{crop:3,fade:3,buzz:2,messy:2,slick:old?3:1,bald:old?1.5:.2}:{crop:3,part:3,buzz:2,messy:2,slick:old?3:1,bald:old?1.5:.2};
  const hs=pick(r,styles),iris=tone>=4?pick(r,{dkbrown:.85,brown:.15}):tone>=2?pick(r,{dkbrown:.4,brown:.4,hazel:.15,green:.05}):pick(r,{brown:.35,hazel:.15,blue:.3,green:.12,gray:.08});
  const beard=pick(r,age<19?{none:6,stubble:1}:age<26?{none:4,stubble:3,goatee:1.2,full:1,mus:.4}:{none:3,stubble:3,goatee:1.5,full:2.2,mus:1});
- const hw=R(38,45);return{r,R,age,old,tone,sk,tex,hc:HAIR[hc],gray,hs,iris:IRIS[iris],beard,
-  hw,cw:hw*R(.99,1.05),jw:hw*R(.66,.8),chw:R(8.5,13),top:R(38,46),chin:R(155,163),
+ const hw=R(34.5,39.5);return{r,R,age,old,tone,sk,tex,hc:HAIR[hc],gray,hs,iris:IRIS[iris],beard,
+  hw,cw:hw*R(1.02,1.09),jw:hw*R(.8,.93),chw:R(9,13.5),top:R(33,39),chin:R(160,167),
   ey:R(97,102),es:R(17,20),ew:R(9.5,11.8),eh:R(3.3,4.5),tilt:R(-.05,.08),
   by:R(-1,2),bth:R(2.7,4.3),barc:R(2,5),nw:R(12,18),nl:R(122,129),nb:R(.7,1.3),mw:R(14.5,20),ml:R(3,5.5),ul:R(2.6,3.8),ll:R(3.2,5),smile:R(-.6,1.8),
   ear:R(.9,1.12),neck:R(.84,1),bulk:o.coach?R(.85,1):R(1,1.18),glasses:o.coach&&r()<.3,eyeBlack:!o.coach&&r()<.16,recede:old*R(0,14),
   vol:R(.6,1.4),wrinkle:old,lean:o.coach?R(0,.6):R(.4,1.2),brow:R(.7,1.3),chinA:R(.7,1.4),cheekA:R(.6,1.4)}}
 
-function headPath(x,f,k=1){const c=100,{hw,cw,jw,chw,top,chin}=f;const L=[[c,top],[c+hw*.62*k,top],[c+hw*k,top+22],[c+hw*k,84],[c+hw*k,92],[c+cw*k,98],[c+cw*k,108],[c+cw*k,121],[c+jw*k+7,130],[c+jw*k+3,140],[c+jw*k-3,149],[c+chw*k+7,chin-3],[c+chw*k,chin-1]];
- x.beginPath();x.moveTo(L[0][0],L[0][1]);for(let i=1;i<L.length;i+=3)x.bezierCurveTo(L[i][0],L[i][1],L[i+1][0],L[i+1][1],L[i+2][0],L[i+2][1]);x.quadraticCurveTo(c,chin+1,c-chw*k,chin-1);
+function headPath(x,f,k=1){const c=100,{hw,cw,jw,chw,top,chin,ey}=f;const L=[[c,top],[c+hw*.56*k,top],[c+hw*.95*k,top+11],[c+hw*k,top+31],[c+hw*.99*k,top+44],[c+cw*k,ey-6],[c+cw*k,ey+8],[c+cw*.99*k,ey+23],[c+(jw+4)*k,ey+33],[c+jw*k,ey+42],[c+(jw-5)*k,ey+51],[c+(chw+10)*k,chin-5],[c+chw*k,chin-1.5]];
+ x.beginPath();x.moveTo(L[0][0],L[0][1]);for(let i=1;i<L.length;i+=3)x.bezierCurveTo(L[i][0],L[i][1],L[i+1][0],L[i+1][1],L[i+2][0],L[i+2][1]);x.bezierCurveTo(c+chw*.45*k,chin+.6,c-chw*.45*k,chin+.6,c-chw*k,chin-1.5);
  for(let i=L.length-2;i>0;i-=3)x.bezierCurveTo(2*c-L[i][0],L[i][1],2*c-L[i-1][0],L[i-1][1],2*c-L[i-2][0],L[i-2][1]);x.closePath()}
 const ell=(x,cx,cy,rx,ry,rot=0)=>{x.beginPath();x.ellipse(cx,cy,Math.max(.1,rx),Math.max(.1,ry),rot,0,Math.PI*2)};
 const rad=(x,cx,cy,r0,r1,stops)=>{const g=x.createRadialGradient(cx,cy,r0,cx,cy,r1);stops.forEach(([o,c])=>g.addColorStop(o,c));return g};
@@ -57,7 +57,7 @@ function HAIRK(x,f,hair,sk){const c=100,{r,R}=f,T=f.top,hw=f.hw,ey=f.ey,v=f.vol,
  /* how lit a point on the hair is: key light from the upper left, a sheen band across the crown, darker low and right */
  const lit=(px,py,band=1)=>{const dx=(px-c)/hw,b=Math.exp(-((py-(T+8+dx*dx*16))**2)/(2*6*6))*(dx<.35?1:.45);return .78-dx*.2-(py-(T+20))/110+b*.55*band};
  const cap=(up,side=0,hlY=hl,low=90)=>{x.beginPath();x.moveTo(c-hw-1-side,low);x.bezierCurveTo(c-hw-3-side,T-up*.7,c-hw*.5,T-up,c,T-up);x.bezierCurveTo(c+hw*.5,T-up,c+hw+3+side,T-up*.7,c+hw+1+side,low);
-  x.lineTo(c+hw-2,low-4);x.quadraticCurveTo(c+hw-4,hlY+6,c+hw*.55,hlY+1);x.quadraticCurveTo(c,hlY-3+f.recede*.3,c-hw*.55,hlY+1);x.quadraticCurveTo(c-hw+4,hlY+6,c-hw+2,low-4);x.closePath()};
+  x.lineTo(c+hw-1.5,low-4);x.quadraticCurveTo(c+hw-2.5,hlY+16,c+hw*.8,hlY+4);x.quadraticCurveTo(c+hw*.62,hlY-4-f.recede*.25,c+hw*.36,hlY-1);x.bezierCurveTo(c+hw*.15,hlY+2.5+f.recede*.3,c-hw*.15,hlY+2.5+f.recede*.3,c-hw*.36,hlY-1);x.quadraticCurveTo(c-hw*.62,hlY-4-f.recede*.25,c-hw*.8,hlY+4);x.quadraticCurveTo(c-hw+2.5,hlY+16,c-hw+1.5,low-4);x.closePath()};
  /* one strand: a short walk along the flow, from (px,py) */
  const strand=(px,py,flow,len,w,a,kk=1,band=1,jit=.1)=>{let [dx,dy]=flow(px,py);const st=Math.max(2,Math.round(len/2.2)),P=bk(lit(px,py,band)*kk*R(.78,1.16),a,w);P.moveTo(px,py);
   for(let s=0;s<st;s++){const [fx,fy]=flow(px,py);dx=dx*.45+fx*.55+R(-jit,jit);dy=dy*.45+fy*.55+R(-jit,jit);const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;px+=dx*2.2;py+=dy*2.2;P.lineTo(px,py)}};
@@ -155,12 +155,13 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  if(!o.coach){x.strokeStyle=rgb(mix(Sc,P,.3),.7);x.lineWidth=4.5;x.beginPath();x.moveTo(c-sw+2,174);x.quadraticCurveTo(c-sw+14,160,c-sw+30,156);x.moveTo(c+sw-2,174);x.quadraticCurveTo(c+sw-14,160,c+sw-30,156);x.stroke()}
  x.restore();
  /* neck, in the head's shadow */
- const nkw=f.jw*f.neck*.88;x.beginPath();x.moveTo(c-nkw,128);x.lineTo(c-nkw-3,168);x.quadraticCurveTo(c,176,c+nkw+3,168);x.lineTo(c+nkw,128);x.closePath();x.fillStyle=lin(x,c-nkw,0,c+nkw,0,[[0,rgb(mul(sk,.82))],[1,rgb(mul(sk,.5))]]);x.fill();
+ const nkw=f.cw*f.neck*(o.coach?.66:.8*Math.min(1.12,f.bulk));x.beginPath();x.moveTo(c-nkw+2,128);x.quadraticCurveTo(c-nkw,150,c-nkw-(o.coach?4:12),166);x.quadraticCurveTo(c,178,c+nkw+(o.coach?4:12),166);x.quadraticCurveTo(c+nkw,150,c+nkw-2,128);x.closePath();x.fillStyle=lin(x,c-nkw,0,c+nkw,0,[[0,rgb(mix(mul(sk,.86),[150,70,50],.08))],[.55,rgb(mix(mul(sk,.72),[140,60,45],.1))],[1,rgb(mix(mul(sk,.48),[90,40,30],.12))]]);x.fill();
+ soft(x,2.5,()=>{x.strokeStyle=rgb(mul(sk,.42),.35);x.lineWidth=2.2;for(const q of[-1,1]){x.beginPath();x.moveTo(c+q*(nkw-5),132);x.quadraticCurveTo(c+q*(nkw*.55),152,c+q*5,166);x.stroke()}});
  x.save();x.clip();x.fillStyle=lin(x,0,f.chin-6,0,f.chin+20,[[0,rgb(mul(sk,.32),.9)],[1,rgb(mul(sk,.32),0)]]);x.fillRect(0,0,200,200);x.restore();
  x.lineWidth=o.coach?6:6;x.strokeStyle=o.coach?rgb(mix(P,[255,255,255],.1)):rgb(mix(mix(Sc,P,.45),[0,0,0],.15));x.beginPath();x.moveTo(c-nkw-6,163);x.quadraticCurveTo(c,o.coach?184:180,c+nkw+6,163);x.stroke();
  if(o.coach){x.fillStyle=rgb(mix(P,[255,255,255],.12));for(const q of[-1,1]){x.beginPath();x.moveTo(c+q*(nkw+8),158);x.lineTo(c+q*4,182);x.lineTo(c+q*(nkw+22),176);x.closePath();x.fill()}}
  /* ears */
- for(const q of[-1,1]){const ex=c+q*(f.hw+2.5),ey=f.ey+10;ell(x,ex,ey,6.2*f.ear,13.2*f.ear,q*.15);x.fillStyle=rad(x,ex-q*2,ey-5,1,15*f.ear,[[0,rgb(mix(mul(sk,q<0?.84:.6),[190,70,60],.12))],[1,rgb(mul(sk,q<0?.5:.34))]]);x.fill();soft(x,.6,()=>{x.beginPath();x.ellipse(ex+q*.8,ey-1,5*f.ear,11.6*f.ear,q*.15,q<0?Math.PI*.9:-Math.PI*.6,q<0?Math.PI*1.6:Math.PI*.1);x.strokeStyle=rgb(mix(sk,[255,235,220],.12),q<0?.45:.18);x.lineWidth=1.1;x.stroke()});
+ for(const q of[-1,1]){const ex=c+q*(f.cw+1.2),ey=f.ey+7;ell(x,ex,ey,5.4*f.ear,12*f.ear,q*.12);x.fillStyle=rad(x,ex-q*2,ey-5,1,14*f.ear,[[0,rgb(mix(mul(sk,q<0?.97:.74),[205,90,80],.14))],[1,rgb(mul(sk,q<0?.7:.48))]]);x.fill();soft(x,.6,()=>{x.beginPath();x.ellipse(ex+q*.8,ey-1,5*f.ear,11.6*f.ear,q*.15,q<0?Math.PI*.9:-Math.PI*.6,q<0?Math.PI*1.6:Math.PI*.1);x.strokeStyle=rgb(mix(sk,[255,235,220],.12),q<0?.45:.18);x.lineWidth=1.1;x.stroke()});
   soft(x,1.2,()=>{ell(x,ex+q*1.4,ey+1,3*f.ear,8.5*f.ear,q*.15);x.fillStyle=rgb(mul(sk,.35),.55);x.fill()})}
 
  /* ---- the sculpted, lit head ---- */
@@ -178,7 +179,7 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  /* height: a rounded dome that follows the silhouette, plus the features */
  const Mb=blurF(M,Math.round(10*s)),H=new Float32Array(N);const midY=(f.top+f.chin)/2,hh=(f.chin-f.top)/2;
  const toX=fx=>K*(Z*fx+100*(1-Z)),toY=fy=>K*(Z*fy+104*(1-Z)),fromX=X=>(X/K-100*(1-Z))/Z,fromY=Y=>(Y/K-104*(1-Z))/Z;
- for(let y=0;y<SZ;y++)for(let X=0;X<SZ;X++){const i=y*SZ+X;if(M[i]<=0)continue;const dx=(fromX(X)-c)/f.hw,dy=(fromY(y)-midY)/hh;H[i]=s*(24*Math.sqrt(Mb[i])+13*Math.max(0,1-dx*dx-dy*dy*.8)-3*dx*dx*dx*dx)}
+ for(let y=0;y<SZ;y++)for(let X=0;X<SZ;X++){const i=y*SZ+X;if(M[i]<=0)continue;const dx=(fromX(X)-c)/(f.cw+3),dy=(fromY(y)-midY)/hh;H[i]=s*(15*Math.sqrt(Mb[i])+17*Math.sqrt(Math.max(0,1-dx*dx*.95))+9*Math.max(0,1-dx*dx-dy*dy*.8)-3*dx*dx*dx*dx)}
  const bump=(fx,fy,sx,sy,amp,arr=H)=>{const X0=toX(fx),Y0=toY(fy),SX=sx*s,SY=sy*s,A=amp*s,x0=Math.max(0,Math.floor(X0-3*SX)),x1=Math.min(SZ-1,Math.ceil(X0+3*SX)),y0=Math.max(0,Math.floor(Y0-3*SY)),y1=Math.min(SZ-1,Math.ceil(Y0+3*SY));
   for(let y=y0;y<=y1;y++){const ey=(y-Y0)*(y-Y0)/(2*SY*SY);for(let X=x0;X<=x1;X++){const i=y*SZ+X;if(M[i]<=0)continue;arr[i]+=A*Math.exp(-((X-X0)*(X-X0)/(2*SX*SX)+ey))}}};
  const ey=f.ey,es=f.es,ew=f.ew,eh=f.eh;
@@ -188,13 +189,13 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
   for(let k=0;k<5;k++){const t=k/4;bump(c+q*(nw*.68+t*(mw*1.05-nw*.68+1)),ny-4+t*(my-ny+9),2,2.8,-1.1*(.3+f.wrinkle*1.4+(f.lean>.9?.25:0)))}}
  for(let k=0;k<7;k++){const t=k/6;bump(c,ey+2+t*(ny-7-ey),3.8+t*2.6*f.nb,4.6,(1+t*3.1)*f.nb)}
  bump(c,ny-4,nw*.36,4.8,4*f.nb);bump(c,ny+3.2,nw*.42,1.8,-.9);bump(c,ny+5,1.3,3,-.8);
- bump(c,my-f.ul*.55,mw*.62,f.ul*.75,2.4);bump(c,my+f.ll*.6,mw*.55,f.ll*.85,2.1);bump(c,my,mw*.78,.75,-2.4);bump(c,my+f.ll*1.4+3,mw*.45,2.6,-.7);for(const q of[-1,1]){bump(c+q*1.7,(ny+my)/2,.9,3.2,.7);bump(c+q*(f.jw-4),141,6,9,1.4);bump(c+q*mw*1.08,my+2,2.2,4,-.8)}bump(c,(ny+my)/2+.5,1,3,-.5);bump(c,f.chin-10,f.chw*.9+4,7,4.2*f.chinA);
+ bump(c,my-f.ul*.55,mw*.62,f.ul*.75,2.4);bump(c,my+f.ll*.6,mw*.55,f.ll*.85,2.1);bump(c,my,mw*.78,.75,-2.4);bump(c,my+f.ll*1.4+3,mw*.45,2.6,-.7);for(const q of[-1,1]){bump(c+q*1.7,(ny+my)/2,.9,3.2,.7);bump(c+q*(f.jw-4),141,6,9,1.4);bump(c+q*mw*1.08,my+2,2.2,4,-.8)}bump(c,(ny+my)/2+.5,1,3,-.5);bump(c,f.chin-10,f.chw*.9+4,7,4.2*f.chinA);for(const q of[-1,1]){bump(c+q*(f.jw-1),ey+40,4.5,6,2.2);bump(c+q*(f.jw-6),ey+48,7,4,1.2);bump(c+q*(f.jw-9),ey+55,8,4,-1.6)}bump(c,f.chin-3,f.chw*.8,2.6,1.1);
  if(bt==='full'||bt==='goatee'||bt==='mus')for(let i=0;i<N;i++)if(BD[i]>0)H[i]+=BD[i]*2.2*s*(bt==='full'?1:.6);
  /* skin color that shifts across the face */
  const Rr=new Float32Array(N),Gg=new Float32Array(N),Bb=new Float32Array(N);for(let i=0;i<N;i++){Rr[i]=sk[0];Gg[i]=sk[1];Bb[i]=sk[2]}
  const tint=(fx,fy,sx,sy,mr,mg,mb,k)=>{const X0=toX(fx),Y0=toY(fy),SX=sx*s,SY=sy*s,x0=Math.max(0,Math.floor(X0-3*SX)),x1=Math.min(SZ-1,Math.ceil(X0+3*SX)),y0=Math.max(0,Math.floor(Y0-3*SY)),y1=Math.min(SZ-1,Math.ceil(Y0+3*SY));
   for(let y=y0;y<=y1;y++)for(let X=x0;X<=x1;X++){const i=y*SZ+X,g=k*Math.exp(-((X-X0)*(X-X0)/(2*SX*SX)+(y-Y0)*(y-Y0)/(2*SY*SY)));Rr[i]*=1+(mr-1)*g;Gg[i]*=1+(mg-1)*g;Bb[i]*=1+(mb-1)*g}};
- const red=f.tone>=5?.28:f.tone>=3?.45:.62;tint(c,my+6,mw*1.4,12,.97,1,1.03,.5);for(const q of[-1,1]){tint(c+q*f.cw*.55,ey+19,11,9,1.08,.9,.88,red);tint(c+q*es,ey+eh*3,ew*1.1,2.6,.92,.9,.94,.6);tint(c+q*es,ey+eh*2.4,ew,3,.9,.88,.9,.8)}tint(c,ny-3,nw*.4,5,1.05,.9,.88,red*.9);tint(c,f.top+20,f.hw*.6,10,1.02,1.0,.94,.6);
+ const red=f.tone>=5?.2:f.tone>=3?.3:.38;tint(c,my+6,mw*1.4,12,.97,1,1.03,.5);for(const q of[-1,1]){tint(c+q*f.cw*.55,ey+19,11,9,1.08,.9,.88,red);tint(c+q*es,ey+eh*3,ew*1.1,2.6,.92,.9,.94,.6);tint(c+q*es,ey+eh*2.4,ew,3,.9,.88,.9,.8)}tint(c,ny-3,nw*.4,5,1.05,.9,.88,red*.9);tint(c,f.top+20,f.hw*.6,10,1.02,1.0,.94,.6);
  const shave=(bt==='none'||bt==='stubble')&&f.age>=19,stb=mix(mul(sk,.55),fh,.25);
  for(let i=0;i<N;i++){if(M[i]<=0)continue;const n=1+(r()-.5)*.03;Rr[i]*=n;Gg[i]*=n;Bb[i]*=n;
   if(LP[i]>0){const a=LP[i];Rr[i]+=(lip[0]-Rr[i])*a;Gg[i]+=(lip[1]-Gg[i])*a;Bb[i]+=(lip[2]-Bb[i])*a}
@@ -210,7 +211,7 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
   let nx=-(H[i+1]-H[i-1])*.5,ny_=-(H[i+SZ]-H[i-SZ])*.5,nz=1;const nl_=Math.hypot(nx,ny_,nz);nx/=nl_;ny_/=nl_;nz/=nl_;
   const ndl=nx*lx+ny_*ly+nz*lz,sh=SHb[i];
   let d=Math.max(0,(ndl+.32)/1.32)*(1-.4*sh);const cav=Math.min(1,Math.max(0,(Hb[i]-H[i])/(2.6*s))),ao=1-.5*cav;
-  const edg=.6+.4*Math.min(1,Math.sqrt(Mb[i])*1.2),sss=d*(1-d)*4,amb=.34,lit=(amb+.76*d)*ao*edg,wm=Math.max(0,1-lit);let R_=Rr[i]*lit*(1+.03*wm)+sss*14*(1-sh),G_=Gg[i]*lit*(1-.09*wm)+sss*3,B_=Bb[i]*lit*(1-.2*wm);
+  const edg=.6+.4*Math.min(1,Math.sqrt(Mb[i])*1.2),sss=d*(1-d)*4,amb=.3,lit=(amb+.82*d)*ao*edg,wm=Math.max(0,1-lit);let R_=Rr[i]*lit*(1+.03*wm)+sss*14*(1-sh),G_=Gg[i]*lit*(1-.09*wm)+sss*3,B_=Bb[i]*lit*(1-.2*wm);
   const sp=Math.pow(Math.max(0,(nx*hx+ny_*hy+nz*hz)/hL),18)*(.18+oil(X,y))*(1-sh)*(1-.85*BD[i]*(bt==='none'?0:1))*58*(1+(1-f.tone/7)*.2);R_+=sp;G_+=sp;B_+=sp*.95;
   const rim=Math.pow(1-Math.max(0,nz),2.4)*Math.max(0,nx)*.55;R_+=rim*(P[0]*.6+90);G_+=rim*(P[1]*.6+90);B_+=rim*(P[2]*.6+100);
   const k=i*4;D[k]=R_;D[k+1]=G_;D[k+2]=B_;D[k+3]=M[i]*255}
