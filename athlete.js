@@ -73,7 +73,8 @@ const ATH=(()=>{
   const Pn=(u,ph,off)=>{ph=Math.max(ph,.004);const e=1e-3,p=base(u,ph),du=base(u+e,ph).sub(base(u-e,ph)),dp=base(u,ph+e).sub(base(u,ph-e)),n=du.cross(dp).normalize();if(n.dot(p)<0)n.negate();
    return{p:p.addScaledVector(n,off||0),n}};
   const C=new T.Vector3(0,cy,cz);
-  const grid=(nu,nv,f,uvf,inward)=>{const pos=[],nor=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const[u,ph,off]=f(i/nu,j/nv),q=Pn(u,ph,off);pos.push(q.p.x,q.p.y+cy,q.p.z+cz);nor.push(q.n.x,q.n.y,q.n.z);if(uvf)uv.push(...uvf(i/nu,j/nv))}
+  const grid=(nu,nv,f,uvf,inward,pf,uvp)=>{const pos=[],nor=[],uv=[],ix=[];if(pf){uvf=uvp;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=pf(i/nu,j/nv),e=1e-3,n=pf(Math.min(1,i/nu+e),j/nv).sub(pf(Math.max(0,i/nu-e),j/nv)).cross(pf(i/nu,Math.min(1,j/nv+e)).sub(pf(i/nu,Math.max(0,j/nv-e)))).normalize();if(n.z<0)n.negate();pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push(...uvp(i/nu,j/nv))}}
+   else for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const[u,ph,off]=f(i/nu,j/nv),q=Pn(u,ph,off);pos.push(q.p.x,q.p.y+cy,q.p.z+cz);nor.push(q.n.x,q.n.y,q.n.z);if(uvf)uv.push(...uvf(i/nu,j/nv))}
    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d)}
    /* wind every face so its front is the side the normal points to (inward for the liner) */
    let vote=0;const V=k=>new T.Vector3(pos[k*3],pos[k*3+1],pos[k*3+2]);for(let k=0;k<ix.length;k+=3){const A=V(ix[k]),fn=V(ix[k+1]).sub(A).cross(V(ix[k+2]).sub(A));vote+=fn.dot(new T.Vector3(nor[ix[k]*3],nor[ix[k]*3+1],nor[ix[k]*3+2]))}
@@ -83,7 +84,7 @@ const ATH=(()=>{
   const both=(u0,u1,p0,p1,off,nu,nv)=>[patch(u0,u1,p0,p1,off,nu,nv),patch(-u1,-u0,p0,p1,off,nu,nv)];
   const LIN=-.075*R;
   /* shell, liner and the rubber rim between them */
-  G.shell=grid(120,30,(a,b)=>{const u=-PI+2*PI*a;return[u,b*edge(u),0]});
+  G.shell=grid(120,30,(a,b)=>{const u=-PI+2*PI*a;return[u,b*edge(u),0]},(a,b)=>[a,1-b]);
   G.liner=grid(96,22,(a,b)=>{const u=-PI+2*PI*a;return[u,b*edge(u),LIN]},null,true);
   const rim=grid(120,1,(a,b)=>{const u=-PI+2*PI*a;return[u,edge(u),b?LIN:.004*R]});
   /* vents, the flex panel seam and the ear holes */
@@ -129,6 +130,7 @@ const ATH=(()=>{
   for(const sg of[-1,1]){for(const h of H){wl.push(side(sg,h));if(h>=.4)wl.push(M(sg*TH[0],h));if(h>=.4)wl.push(M(sg*TH[1],h))}}
   for(const p of wl)bars.push(ball.clone().translate(p.x,p.y,p.z));
   G.mask=mergeT(bars.map(b=>b.translate(0,cy,cz)));
+  G.visor=grid(28,8,null,null,false,(a,b)=>{const p=M(-1.08+2.16*a,-.03+.44*b);p.z-=.07*R;p.y+=.0;return p},(a,b)=>[a,1-b]);G.visor.translate(0,cy,cz);
   const at=(u,ph)=>Pn(u,ph,.03*R).p;
   /* chin cup and four-point strap */
   const cup=new T.SphereGeometry(.2*R,18,10,0,PI*2,0,PI*.5);cup.rotateX(PI/2);cup.scale(1,.8,.7);cup.translate(0,cy-.97*R,cz+.8*R);
@@ -191,6 +193,15 @@ const ATH=(()=>{
   else txt(L.length>1?L:L,L.length>1?150:200,136)};
  const texMat=(key,draw,extra)=>mat(key,()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');draw(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
   return new THREE.MeshPhysicalMaterial(Object.assign({map:t,transparent:true,alphaTest:.4,roughness:.25,clearcoat:1,clearcoatRoughness:.05,envMap:env(),envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},extra||{}))});
+ /* game wear: scratches, scuffs and paint from other helmets. Dark marks show on light shells (colour map),
+    bright scrapes show on dark shells (a faint emissive map). A few variants so no two helmets match. */
+ const WEAR=[];const wear=i=>{if(WEAR[i])return WEAR[i];let sd=1013904223+i*7919;const R_=()=>(sd=Math.imul(sd^sd>>>15,2246822507)+(i+1)>>>0,(sd>>>8)/16777216);
+  const mk=()=>{const c=document.createElement('canvas');c.width=1024;c.height=256;return c},cd=mk(),cl=mk(),xd=cd.getContext('2d'),xl=cl.getContext('2d');xd.fillStyle='#fff';xd.fillRect(0,0,1024,256);xl.fillStyle='#000';xl.fillRect(0,0,1024,256);
+  const front=()=>{const r=R_();return r<.55?362+R_()*300:r<.8?120+R_()*240:664+R_()*240};
+  for(let k=0;k<44;k++){const x0=front(),y0=40+R_()*200,len=8+R_()*60,a=R_()*Math.PI*2,w=.6+R_()*1.6;for(const[x,col_,al]of[[xd,'#5b5b5b',.18+R_()*.25],[xl,'#ffffff',.3+R_()*.35]]){x.strokeStyle=col_;x.globalAlpha=al;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(x0+Math.cos(a+.3)*len*.5,y0+Math.sin(a+.3)*len*.5,x0+Math.cos(a)*len,y0+Math.sin(a)*len);x.stroke()}}
+  for(let k=0;k<9;k++){const x0=front(),y0=60+R_()*170,rw=5+R_()*16,rh=2+R_()*6,a=R_()*3;xd.globalAlpha=.06+R_()*.1;xd.fillStyle=['#7a7a7a','#9b5a3a','#5a6a9b','#8a8a5a'][k%4];xd.beginPath();xd.ellipse(x0,y0,rw,rh,a,0,7);xd.fill();xl.globalAlpha=.1+R_()*.2;xl.fillStyle=['#ffffff','#ffd2c2','#c9d6ff','#f4f0c8'][k%4];xl.beginPath();xl.ellipse(x0+3,y0+2,rw*.8,rh*.8,a,0,7);xl.fill()}
+  for(let k=0;k<120;k++){const x0=front(),y0=30+R_()*220;xd.globalAlpha=.3;xd.fillStyle='#6a6a6a';xd.fillRect(x0,y0,1+R_()*2,1+R_()*2);xl.globalAlpha=.45;xl.fillStyle='#fff';xl.fillRect(x0,y0,1+R_()*2,1+R_()*2)}
+  const tx=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;return t};return WEAR[i]={d:tx(cd),l:tx(cl)}};
  const contrast=(a,b,bg)=>{const L=c=>{const k=col(c);return .3*k.r+.59*k.g+.11*k.b},lb=L(bg),da=Math.abs(L(a)-lb)+col(a).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15,db=Math.abs(L(b)-lb)+col(b).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15;return da>=.18||da>=db?a:b};
 
  /* look: {jer,pan,sock,skin,cleat,glove,arm,belt,helm,mask,stripe,num,numOut,letter,num:'12'} */
@@ -211,12 +222,18 @@ const ATH=(()=>{
   const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m);k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
   p.kit.shell=hang('DEF-head','head',Dt.G.shell,null,true);p.kit.mask=hang('DEF-head','head',Dt.G.mask,null,false);p.kit.stripe=hang('DEF-head','head',Dt.G.stripe,null,false);
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
-  for(const n of['liner','trim','bump','strap','cap','back'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
+  for(const n of['liner','trim','bump','strap','cap','back','visor'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
   dress(p,o);return p}
  function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
   const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;const Y=style(o),E=env();
-  k.shell.material=mat('h|'+o.helm+Y.finish,()=>new T.MeshPhysicalMaterial(Y.finish==='metal'?{color:col(o.helm),roughness:.28,metalness:.75,clearcoat:1,clearcoatRoughness:.04,envMap:E,envMapIntensity:1.1}:Y.finish==='matte'?{color:col(o.helm),roughness:.62,metalness:0,clearcoat:.15,clearcoatRoughness:.5,envMap:E,envMapIntensity:.35}:{color:col(o.helm),roughness:.24,metalness:.05,clearcoat:1,clearcoatRoughness:.03,envMap:E,envMapIntensity:.75}));
+  /* about a third of players wear an eye shield: clear, smoked or mirrored */
+  const vh=hsh('v'+o.num+(o.team||'')),vt=o.visor!=null?o.visor:(vh%100<34?['clear','smoke','smoke','mirror'][vh>>8&3]:'');k.visor.visible=hb&&!!vt;
+  if(vt)k.visor.material=mat('v|'+vt,()=>new T.MeshPhysicalMaterial(vt==='clear'?{color:0xe8f0f4,transparent:true,opacity:.18,roughness:.02,metalness:0,clearcoat:1,envMap:E,envMapIntensity:1.2,side:T.DoubleSide,depthWrite:false}:
+   vt==='smoke'?{color:0x0b0c0e,transparent:true,opacity:.82,roughness:.04,metalness:.2,clearcoat:1,envMap:E,envMapIntensity:1.1,side:T.DoubleSide,depthWrite:false}:
+   {color:0x1a1c24,transparent:true,opacity:.9,roughness:.05,metalness:.9,iridescence:1,iridescenceIOR:1.6,iridescenceThicknessRange:[200,600],envMap:E,envMapIntensity:1.6,side:T.DoubleSide,depthWrite:false}));
+  const WI=hsh(String(o.num)+(o.team||''))%4,W_=wear(WI);
+  k.shell.material=mat('h|'+o.helm+Y.finish+WI,()=>new T.MeshPhysicalMaterial(Object.assign({map:W_.d,emissive:0xffffff,emissiveMap:W_.l,emissiveIntensity:.12},Y.finish==='metal'?{color:col(o.helm),roughness:.28,metalness:.75,clearcoat:1,clearcoatRoughness:.04,envMap:E,envMapIntensity:1.1}:Y.finish==='matte'?{color:col(o.helm),roughness:.62,metalness:0,clearcoat:.15,clearcoatRoughness:.5,envMap:E,envMapIntensity:.35}:{color:col(o.helm),roughness:.24,metalness:.05,clearcoat:1,clearcoatRoughness:.03,envMap:E,envMapIntensity:.75})));
   k.liner.material=mat('hl',()=>new T.MeshStandardMaterial({color:0x26272a,roughness:.95}));
   k.trim.material=mat('ht',()=>new T.MeshStandardMaterial({color:0x101113,roughness:.55,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
   k.bump.material=mat('hb|'+(o.bump||''),()=>new T.MeshStandardMaterial({color:col(o.bump||'#e6e7e9'),roughness:.42,side:T.DoubleSide}));
