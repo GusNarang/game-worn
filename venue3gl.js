@@ -532,6 +532,32 @@ function vgShell(v,scn,M,r,night,G){const T=THREE,{N,P,arc,FS,BM,B,SP}=G,E=vgExt
    const slot=new T.Mesh(new T.BoxGeometry(2.4,h-3,.3),sl);slot.position.set(0,(h-3)/2+2.2,3.55);grp.add(slot);
    for(let y=4;y<h;y+=3.6){const fl=new T.Mesh(new T.BoxGeometry(2.6,.22,.4),cap);fl.position.set(0,y,3.6);grp.add(fl)}
    const top=new T.Mesh(new T.BoxGeometry(9.6,.8,7.6),cap);top.position.y=h+2.9;grp.add(top);scn.add(grp)}}}
+function vgPlayerParts(){const T=THREE;
+ /* each piece: geometry, position, a shade multiplied into the team colour, an optional scale and rotation */
+ const merge=list=>{const pos=[],nor=[],col=[];for(const[g0,x,y,z,sh,sc,rot]of list){let g=g0.index?g0.toNonIndexed():g0;const m=new T.Matrix4(),q=new T.Quaternion();if(rot)q.setFromEuler(new T.Euler(rot[0],rot[1],rot[2],rot[3]||"XYZ"));m.compose(new T.Vector3(x,y,z),q,new T.Vector3(...(sc||[1,1,1])));g.applyMatrix4(m);
+   const p=g.attributes.position.array,nn=g.attributes.normal.array;for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(nn[i])}const c=Array.isArray(sh)?sh:[sh,sh,sh];for(let i=0;i<p.length/3;i++)col.push(c[0],c[1],c[2])}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g};
+ const C=(rt,rb,h,s)=>new T.CylinderGeometry(rt,rb,h,s||12),S=(rad,w,h)=>new T.SphereGeometry(rad,w||14,h||10),B=(a,b,c)=>new T.BoxGeometry(a,b,c);
+ const torso=merge([
+  [C(.235,.18,.56,16),0,1.24,0,1,[.66,1,1]],            /* chest down to the belt */
+  [S(.3,18,10),0,1.5,0,1,[.62,.4,1.27]],                /* shoulder pads */
+  [S(.13,10,8),.02,1.47,.3,1,[1,.8,1]],[S(.13,10,8),.02,1.47,-.3,1,[1,.8,1]],
+  [C(.17,.17,.05,16),0,1.03,0,.22,[.7,1,1]],            /* belt */
+  [B(.02,.12,.09),.16,1.32,0,.92],[B(.02,.1,.08),-.16,1.32,0,.92]]);  /* numbers, front and back */
+ const pel=merge([[C(.19,.2,.2,14),0,.97,0,1,[.72,1,1]]]);
+ const leg=merge([
+  [C(.1,.078,.46,12),0,-.23,0,1],[S(.085,10,8),.035,-.46,0,1,[1,1.1,1]],    /* thigh and knee pad */
+  [C(.068,.052,.42,10),0,-.68,0,[.18,.18,.2]],                               /* sock */
+  [B(.27,.09,.11),.05,-.93,0,[.08,.08,.09]],[B(.27,.02,.115),.05,-.975,0,[.85,.85,.85]]]);   /* cleat and sole */
+ const arm=merge([
+  [C(.09,.085,.14,12),0,-.07,0,1],                                         /* sleeve */
+  [C(.064,.055,.2,10),0,-.24,0,[.16,.16,.17]],[S(.06,8,6),0,-.35,0,[.16,.16,.17]],   /* arm sleeve and elbow */
+  [C(.055,.045,.25,10),.125*0.479,-.35-.125*0.878,0,[.16,.16,.17],null,[0,0,0.5]],[S(.058,10,8),.29*0.479,-.35-.29*0.878,0,[.95,.95,.95],[1.1,1.35,.8],[0,0,0.5]]]);  /* forearm and glove */
+ const helm=merge([[S(.16,18,14),-.01,1.79,0,1,[1.12,1,.96]],[C(.15,.15,.06,16),-.01,1.72,0,1,[1.1,1,.95]]]);            /* shell, rim and a centre stripe */
+ const head=merge([[C(.075,.085,.16,12),0,1.6,0,1],[S(.095,12,10),.075,1.74,0,1,[.8,1,.85]],
+  ...[1.69,1.75].map(y=>[new T.TorusGeometry(.15,.011,5,16,Math.PI),.03,y,0,[.62,.62,.64],[1,1,1],[Math.PI/2,Math.PI/2,0,"YXZ"]]),
+  [B(.012,.13,.012),.185,1.72,0,[.62,.62,.64]],[new T.TorusGeometry(.12,.009,4,12,Math.PI),.02,1.64,0,[.62,.62,.64],[1,1,1],[Math.PI/2,Math.PI/2,0,"YXZ"]]]);
+ return{torso,pel,leg,arm,helm,head}}
 function vgLampMat(on){return new THREE.MeshBasicMaterial({color:on?new THREE.Color(0xfffcf2).multiplyScalar(VG.dark?2.4:1.6):new THREE.Color(0xbfc3c8)})}
 let vgBM=null;const vgBeamMat=()=>vgBM||(vgBM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,uniforms:{a:{value:.05}},vertexShader:"varying float v;varying vec3 n,w;void main(){v=uv.y;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);w=normalize(-p.xyz);gl_Position=projectionMatrix*p;}",fragmentShader:"uniform float a;varying float v;varying vec3 n,w;void main(){vec3 N=n/max(length(n),1e-4),V=w/max(length(w),1e-4);float e=clamp(abs(dot(N,V)),0.,1.),q=clamp(v,0.,1.);gl_FragColor=vec4(vec3(1.,.95,.84)*a*e*e*q*q,1.);}"}));
 function vgBeam(scn,x,y,z){const L=new THREE.Vector3(x,y,z),tg=new THREE.Vector3(-x*.3,0,-z*.3),dir=L.clone().sub(tg),len=dir.length(),c=new THREE.Mesh(new THREE.ConeGeometry(len*.075,len,20,1,true),vgBeamMat());c.position.copy(L.clone().add(tg).multiplyScalar(.5));c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());c.renderOrder=2;scn.add(c)}
@@ -573,16 +599,39 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
  for(const z of[-5,-1.7,1.7,5])add(-4.4,z,away,ahel);for(const z of[-6,0,6])add(-.5,z,away,ahel);for(const z of[-19.5,18.5])add(-4.8,z,away,ahel);for(const z of[-9,9])add(8,z,away,ahel);
  for(const[a,b]of[[-17,0],[2,-8],[-6,-24],[-6,24],[10,0]])add(a,b,'#222','#111');}
  for(let i=0;i<(VG.mob?26:44);i++){add(-22+r()*44,-(30+r()*3.2),home,hel);add(-22+r()*44,30+r()*3.2,away,ahel)}
- const BX=(a,b,c)=>new T.BoxGeometry(a,b,c),upper=vgMerge([[BX(.3,.62,.5),0,1.2,0],[BX(.36,.2,.74),0,1.54,0],[BX(.16,.58,.15),0,1.2,.36],[BX(.16,.58,.15),0,1.2,-.36]]),legs=vgMerge([[BX(.2,.92,.18),0,.46,.12],[BX(.2,.92,.18),0,.46,-.12]]);
- const pm=vgInst(upper,M({color:0xffffff,roughness:.7}),L,true),lm2=vgInst(legs,M({color:0xffffff,roughness:.7}),G,true),hm=vgInst(new T.SphereGeometry(.19,12,10),M({color:0xffffff,roughness:.25,metalness:.35}),H,true);if(pm)scn.add(pm);if(lm2)scn.add(lm2);if(hm)scn.add(hm);
+ /* real-shaped players: pads, tapered torso, arms and legs that move, helmets with facemasks */
+ const n=L.length,SK=['#f1cdb0','#e0b08a','#c68e62','#a06a43','#7a4b2e','#5a3622'],skin=L.map(()=>SK[Math.floor(r()*SK.length)]);
+ const P_=vgPlayerParts(),mk=(geo,cols,rough,metal)=>{const m=new T.InstancedMesh(geo,M({color:0xffffff,vertexColors:true,roughness:rough,metalness:metal||0}),n);const c=new T.Color();for(let i=0;i<n;i++){c.set(cols[i]);m.setColorAt(i,c)}m.castShadow=true;m.receiveShadow=true;m.instanceColor.needsUpdate=true;scn.add(m);return m};
+ const jer=L.map(q=>q.c),pan=G.map(q=>q.c),hlc=H.map(q=>q.c);
+ const MS={torso:mk(P_.torso,jer,.75),pel:mk(P_.pel,pan,.7),legL:mk(P_.leg,pan,.7),legR:mk(P_.leg,pan,.7),armL:mk(P_.arm,jer,.75),armR:mk(P_.arm,jer,.75),helm:mk(P_.helm,hlc,.22,.35),head:mk(P_.head,skin,.6,.2)};
+ const st=L.map((q,i)=>({sw:(r()-.5)*.5,ar:(r()-.5)*.3,hip:false,ph:r()*6}));
+ const o3=new T.Object3D(),m0=new T.Matrix4(),mb=new T.Matrix4(),mt=new T.Matrix4(),mr=new T.Matrix4(),mo=new T.Matrix4();
+ /* x,z on the field, facing ry; run: 0 standing to 1 sprinting, ph: stride phase; crouch: 0 upright to 1 in a three-point stance */
+ const pose=(i,x,z,ry,run,ph,crouch,bob)=>{const s0=st[i],drop=crouch*.3,pitch=crouch*.75+run*.22,hip=.98;
+  o3.position.set(x,bob||0,z);o3.rotation.set(0,ry,0);o3.scale.set(1,1,1);o3.updateMatrix();m0.copy(o3.matrix);
+  mb.copy(m0).multiply(mt.makeTranslation(0,hip-drop,0)).multiply(mr.makeRotationZ(-pitch)).multiply(mo.makeTranslation(0,-hip,0));
+  MS.torso.setMatrixAt(i,mb);MS.helm.setMatrixAt(i,mb);MS.head.setMatrixAt(i,mb);
+  const sw=Math.sin(ph)*run;
+  for(const sd of[1,-1]){const leg=sd>0?MS.legL:MS.legR,arm=sd>0?MS.armL:MS.armR,ls=crouch?(sd>0?.4:-.2)*crouch:sd*sw*.75+(run?0:s0.sw*.12*sd),as=crouch?.95*crouch+(sd>0?.35:0)*crouch:-sd*sw*.85+(run?.35*run:s0.ar);
+   mt.copy(m0).multiply(mo.makeTranslation(0,hip-drop,sd*.115)).multiply(mr.makeRotationZ(ls)).multiply(mo.makeRotationX(-sd*.04));leg.setMatrixAt(i,mt);
+   const spread=!run&&!crouch&&s0.hip?.55:.13;mt.copy(mb).multiply(mo.makeTranslation(0,1.47,sd*.34)).multiply(mr.makeRotationZ(as)).multiply(mo.makeRotationX(-sd*spread));if(!run&&!crouch&&s0.hip)mt.multiply(mo.makeRotationZ(-.9));arm.setMatrixAt(i,mt)}
+  mt.copy(m0).multiply(mo.makeTranslation(0,-drop*.5,0));MS.pel.setMatrixAt(i,mb)};
+ const upd=()=>{for(const k in MS)MS[k].instanceMatrix.needsUpdate=true};
+ const NPp=VG.game?0:27,isLine=i=>i<5||(i>=11&&i<15),pre=i=>isLine(i)?1:i>=15&&i<18?.35:i>=7&&i<11||i>=18&&i<22?.3:i===5?.12:0;
+ for(let i=0;i<n;i++){const q=L[i];pose(i,q.x,q.z,q.ry,0,0,i<NPp?pre(i):0,0)}upd();
  /* run a play on a loop: snap, routes, the quarterback drops and throws deep */
- if(pm&&lm2&&hm&&!calmMotion()&&!VG.game){const NP=27,base=L.slice(0,NP).map(q=>({x:q.x,z:q.z,ry:q.ry})),E=x=>x<=0?0:x>=1?1:x*x*(3-2*x),o=new T.Object3D(),ball=new T.Mesh(new T.SphereGeometry(.16,12,8),M({color:0x7a3e1d,roughness:.6}));ball.scale.set(1.7,1,1);ball.castShadow=true;scn.add(ball);
+ if(NPp&&!calmMotion()){const NP=NPp,base=L.slice(0,NP).map(q=>({x:q.x,z:q.z,ry:q.ry})),E=x=>x<=0?0:x>=1?1:x*x*(3-2*x),ball=new T.Mesh(new T.SphereGeometry(.16,12,8),M({color:0x7a3e1d,roughness:.6}));ball.scale.set(1.7,1,1);ball.castShadow=true;scn.add(ball);
   const off=(i,p,b)=>{if(i<5)return[1.1*E(p*4),0];if(i===5)return[-5*E(p*2.2),0];if(i===6)return[7*p,9*E(p*1.5)];if(i===7)return[11*p,4*p];if(i===8)return[18*p,p>.55?(p-.55)*16:0];if(i===9)return[26*p,0];if(i===10)return[10*p,-7*p];if(i<15)return[-1.3*E(p*3),0];if(i<18)return[5*E(p*2),(i-16)*1.5*p];if(i===18)return[17*p,p>.55?(p-.55)*14:0];if(i===19)return[24.5*p,-.6*p];if(i<22)return[9*p,-Math.sign(b.z)*4*p];return[i===22?-4*p:2*p,0]};
-  const pos=(i,p)=>{const b=base[i],d=off(i,p,b);return[b.x+d[0],b.z+d[1]]};
-  ticks.push(now=>{const c=(now/1000)%10,p=c<1.5?0:c<6.5?(c-1.5)/5:1;for(let i=0;i<NP;i++){const b=base[i],[x,z]=pos(i,p),[x2,z2]=pos(i,Math.min(1,p+.01)),mv=p>0&&p<1&&Math.hypot(x2-x,z2-z)>.002,ry=mv?Math.atan2(-(z2-z),x2-x):b.ry,bob=mv?Math.abs(Math.sin(now/90+i))*.06:0;
-    o.position.set(x,bob,z);o.rotation.set(0,ry,0);o.scale.set(1,1,1);o.updateMatrix();pm.setMatrixAt(i,o.matrix);lm2.setMatrixAt(i,o.matrix);o.position.y=1.78+bob;o.updateMatrix();hm.setMatrixAt(i,o.matrix)}
-   pm.instanceMatrix.needsUpdate=lm2.instanceMatrix.needsUpdate=hm.instanceMatrix.needsUpdate=true;
+  const pos=(i,p)=>{const b=base[i],d=off(i,p,b);return[b.x+d[0],b.z+d[1]]},yr=base.map(b=>b.ry),strd=base.map(()=>0);let last=0;
+  ticks.push(now=>{const c=(now/1000)%10,p=c<1.5?0:c<6.5?(c-1.5)/5:1,dt=Math.min(.1,Math.max(0,(now-(last||now))/1000));last=now;
+   for(let i=0;i<NP;i++){const b=base[i],[x,z]=pos(i,p),[x2,z2]=pos(i,Math.min(1,p+.01)),d=Math.hypot(x2-x,z2-z),mv=p>0&&p<1&&d>.002,sp=mv?d/(.01*5):0,run=Math.min(1,sp/6);
+    let want=mv?Math.atan2(-(z2-z),x2-x):b.ry;if(isLine(i)&&mv)want=b.ry;let dy=want-yr[i];dy=Math.atan2(Math.sin(dy),Math.cos(dy));yr[i]+=dy*Math.min(1,dt*8);
+    strd[i]+=dt*(4+sp*1.6);const cr=p===0?pre(i):isLine(i)?.45:Math.max(0,pre(i)-p*6);
+    pose(i,x,z,yr[i],isLine(i)?Math.min(run,.25):run,strd[i],cr,run?Math.abs(Math.sin(strd[i]))*.05*run:0)}
+   upd();
    if(p<.5){const q=pos(5,p);ball.position.set(q[0]+.4,1.25,q[1])}else if(p<.85){const k=(p-.5)/.35,a=pos(5,.5),w=pos(9,.85);ball.position.set(a[0]+(w[0]-a[0])*k,1.6+Math.sin(k*Math.PI)*9,a[1]+(w[1]-a[1])*k)}else{const w=pos(9,p);ball.position.set(w[0]+.3,1.2,w[1])}})}
+ /* sideline players shift their weight now and then */
+ if(!calmMotion()){const side=[];for(let i=NPp;i<n;i++)side.push(i);let fc=0;ticks.push(now=>{if(++fc%3)return;const t2=now/1000;for(const i of side){const q=L[i],k=Math.sin(t2*.6+st[i].ph);pose(i,q.x,q.z,q.ry+Math.sin(t2*.3+st[i].ph)*.35,0,0,0,0);}upd()})}
  for(const z of[-29.6,29.6]){const b=new T.Mesh(new T.BoxGeometry(34,.45,.8),M({color:0x2b2d33}));b.position.set(0,.35,z);b.castShadow=true;scn.add(b)}}
 
 /* a high school stadium: track, bleachers, press box, light poles, scoreboard, the school */
