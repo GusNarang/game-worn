@@ -194,15 +194,110 @@ const ATH=(()=>{
   G.strap=mergeT(st.map((g,k)=>k?g:g));
   /* referees: a plain cap instead */
   /* a ball cap that fits: the crown covers the top of the head down to the forehead, the brim shades the eyes */
-  const cap=new T.SphereGeometry(.95*R,28,12,0,PI*2,0,PI*.5);cap.scale(1,.94,1.06);const brim=new T.CylinderGeometry(.56*R,.56*R,.045*R,24,1,false,-PI/2,PI);brim.scale(1.12,1,1.22);brim.rotateX(.2);brim.translate(0,-.03*R,.72*R);
-  G.cap=mergeT([cap,brim].map(g=>g.translate(0,cy+.03*R,cz)));
+  const cap=new T.SphereGeometry(1,32,14,0,PI*2,0,PI*.5);cap.scale(.75*R,.81*R,.97*R);cap.translate(0,.2*R,.02*R);const band=new T.CylinderGeometry(.75*R,.755*R,.08*R,32,1,true);band.scale(1,1,.97/.75);band.translate(0,.16*R,.02*R);
+  const brim=new T.CylinderGeometry(.66*R,.66*R,.04*R,28,1,false,-PI/2,PI);brim.scale(1,1,1.08);brim.rotateX(.13);brim.translate(0,.19*R,.88*R);const btn=new T.SphereGeometry(.06*R,10,6);btn.scale(1,.5,1);btn.translate(0,.96*R,.02*R);
+  G.cap=mergeT([cap,band,brim,btn].map(g=>g.translate(0,cy,cz)));
   /* sunglasses for the coaches: two lenses, a bridge, the arms back to the ears */
-  const sh=[];for(const sg of[-1,1]){const l=new T.SphereGeometry(.2*R,16,8);l.scale(1.12,.66,.3);l.translate(sg*.25*R,cy-.31*R,cz+1.03*R);sh.push(l);const arm=new T.BoxGeometry(.03*R,.04*R,.75*R);arm.translate(sg*.5*R,cy-.27*R,cz+.55*R);sh.push(arm)}
-  const br=new T.BoxGeometry(.12*R,.03*R,.03*R);br.translate(0,cy-.27*R,cz+1.08*R);sh.push(br);const tp=new T.BoxGeometry(.98*R,.035*R,.04*R);tp.translate(0,cy-.24*R,cz+1.05*R);sh.push(tp);G.shades=mergeT(sh)}
+  const sh=[];for(const sg of[-1,1]){const l=new T.SphereGeometry(.2*R,16,8);l.scale(1.12,.66,.3);l.translate(sg*.25*R,cy-.12*R,cz+1.05*R);sh.push(l);const arm=new T.BoxGeometry(.03*R,.04*R,.75*R);arm.translate(sg*.69*R,cy-.09*R,cz+.5*R);sh.push(arm)}
+  const br=new T.BoxGeometry(.12*R,.03*R,.03*R);br.translate(0,cy-.09*R,cz+1.09*R);sh.push(br);const tp=new T.BoxGeometry(.98*R,.035*R,.04*R);tp.translate(0,cy-.05*R,cz+1.06*R);sh.push(tp);G.shades=mergeT(sh)}
+
+ /* ---------- a real face for the people who wear caps (coaches, coordinators, crew, officials)
+    The body's own head is a smooth mannequin. Over it goes a sculpted head that fully encloses it:
+    superelliptic slices fitted to the body's head, with brow, sockets, cheekbones, lips and chin pushed
+    into the front, then a nose, ears, eyeballs and lids. A painted map gives skin tone variation, hair,
+    brows, stubble and lips. ---------- */
+ const FT={dy:[-.006,.009,.029,.059,.089,.119,.149,.179,.209,.239,.264,.284,.292],
+  a:[.028,.054,.07,.078,.084,.089,.092,.093,.091,.083,.064,.036,.0],
+  f:[.042,.094,.114,.121,.124,.126,.127,.125,.118,.104,.079,.046,.0],
+  k:[.030,.045,.072,.096,.109,.117,.121,.122,.119,.109,.086,.050,.0],N:2.5};
+ function ftab(key,dy){const D=FT.dy,A=FT[key];if(dy<=D[0])return A[0];for(let i=1;i<D.length;i++)if(dy<=D[i]){const u=(dy-D[i-1])/(D[i]-D[i-1]),s=u*u*(3-2*u);return A[i-1]+(A[i]-A[i-1])*(u*.5+s*.5)}return A[A.length-1]}
+ const G2=(x,y)=>Math.exp(-(x*x+y*y));
+ /* how far the front of the face is pushed out at (x, dy): dy is height above the chin */
+ function fdisp(x,dy){const ax=Math.abs(x);let d=0;
+  d+=.0065*Math.exp(-(((dy-.168)/.009)**2))*Math.max(0,Math.min(1,(.06-ax)/.012));                 /* brow ridge */
+  d-=.0065*G2((ax-.033)/.016,(dy-.142)/.011);                                                       /* eye sockets */
+  d+=.005*G2((ax-.051)/.019,(dy-.117)/.016);                                                       /* cheekbones */
+  d+=.0035*G2(x/.021,(dy-.071)/.007)+.0042*G2(x/.019,(dy-.058)/.006)-.0022*G2(x/.021,(dy-.0645)/.0024); /* lips and the line between */
+  d+=.0015*G2(x/.006,(dy-.08)/.008);                                                               /* philtrum */
+  {const u=Math.max(0,Math.min(1,(.138-dy)/.04)),top=dy<.138&&dy>.086,h=top?(.0035+.0165*u*u)*(dy<.095?Math.max(0,1-(.095-dy)/.009):1):0,w=.0058+.0055*u;d+=h*Math.exp(-((x/w)**2))}  /* nose */
+  d+=.0065*G2((ax-.0105)/.0058,(dy-.0935)/.0055);                                                  /* nostril wings */
+  d+=.006*G2(x/.026,(dy-.026)/.013);                                                               /* chin */
+  d-=.003*G2(x/.03,(dy-.045)/.006);                                                                /* the fold under the lip */
+  return d}
+ function faceGeo(Dt){const T=THREE,b=Dt.box['DEF-head'],Y0=b.min.y,s=(b.max.y-b.min.y)/.278,NU=168,NV=110,N=FT.N,pos=[],uv=[],idx=[];
+  for(let j=0;j<=NV;j++){const t=j/NV,dy=-.006+t*.298,y=Y0+dy*s,a=ftab('a',dy)*s,f=ftab('f',dy)*s,k=ftab('k',dy)*s;
+   for(let i=0;i<=NU;i++){const u=i/NU,th=(u-.5)*Math.PI*2,sn=Math.sin(th),cs=Math.cos(th),ex=2/N;let x=a*Math.sign(sn)*Math.pow(Math.abs(sn),ex),z=cs>0?f*Math.pow(cs,ex):-k*Math.pow(-cs,ex);
+    if(cs>0){const w=Math.pow(cs,1.5);z+=fdisp(x/s,dy)*s*w}
+    pos.push(x,y,z);uv.push(u,t)}}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a0=j*(NU+1)+i,a1=a0+1,b0=a0+NU+1,b1=b0+1;idx.push(a0,a1,b1,a0,b1,b0)}
+  const head=new T.BufferGeometry();head.setAttribute('position',new T.Float32BufferAttribute(pos,3));head.setAttribute('uv',new T.Float32BufferAttribute(uv,2));head.setIndex(idx);head.computeVertexNormals();
+  const Yd=dy=>Y0+dy*s,fz=(x,dy)=>(ftab('f',dy)+fdisp(x,dy))*s;
+  const parts=[];const el=(rx,ry,rz,x,y,z,rot)=>{const e=new T.SphereGeometry(1,16,12);e.scale(rx*s,ry*s,rz*s);if(rot)e.rotateX(rot);e.translate(x,y,z);parts.push(e.deleteAttribute('uv')&&e||e);return e};
+  /* nose: bridge, tip, the wings either side */
+  
+  /* ears */
+  for(const sg of[-1,1]){const ex=ftab('a',.125)*s;const e1=new T.SphereGeometry(1,16,12);e1.scale(.0075*s,.027*s,.016*s);e1.rotateY(sg*.4);e1.rotateX(-.12);e1.translate(sg*(ex+.004*s),Yd(.125),-.012*s);parts.push(e1);
+   const lob=new T.SphereGeometry(1,10,8);lob.scale(.0055*s,.0075*s,.0065*s);lob.translate(sg*(ex+.002*s),Yd(.102),-.007*s);parts.push(lob)}
+  /* upper lids over the eyeballs */
+  const ER=.0108*s,ey=Yd(.141),ez=fz(.033,.142)-.0068*s;
+  for(const sg of[-1,1]){const lid=new T.SphereGeometry(ER*1.07,24,10,0,Math.PI*2,0,1.18);lid.rotateX(.36);lid.translate(sg*.033*s,ey+.0004,ez);parts.push(lid);const low=new T.SphereGeometry(ER*1.05,24,6,0,Math.PI*2,2.3,.84);low.rotateX(-.1);low.translate(sg*.033*s,ey,ez);parts.push(low);
+   }
+  for(const p of parts)if(p.attributes.uv)p.deleteAttribute('uv');
+  const merge=gs=>{let n=0;for(const q of gs)n+=q.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3),I=[];let o=0;for(const q of gs){const qi=q.index?q.index.array:[...Array(q.attributes.position.count).keys()];P.set(q.attributes.position.array,o*3);Nn.set(q.attributes.normal.array,o*3);for(const v of qi)I.push(v+o);o+=q.attributes.position.count}const m=new T.BufferGeometry();m.setAttribute('position',new T.BufferAttribute(P,3));m.setAttribute('normal',new T.BufferAttribute(Nn,3));m.setIndex(I);return m};
+  const eyes=[];for(const sg of[-1,1]){const e=new T.SphereGeometry(ER,20,14);e.translate(sg*.033*s,ey,ez);eyes.push(e)}
+  const eg=new T.BufferGeometry();{let n=0;for(const q of eyes)n+=q.attributes.position.count;const P=new Float32Array(n*3),Nn=new Float32Array(n*3),U=new Float32Array(n*2),I=[];let o=0;for(const q of eyes){P.set(q.attributes.position.array,o*3);Nn.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);for(const v of q.index.array)I.push(v+o);o+=q.attributes.position.count}eg.setAttribute('position',new T.BufferAttribute(P,3));eg.setAttribute('normal',new T.BufferAttribute(Nn,3));eg.setAttribute('uv',new T.BufferAttribute(U,2));eg.setIndex(I)}
+  return{fhead:head,fskin:merge(parts),feyes:eg,Y0,s}}
+ const FTX=new Map();
+ const HAIRS=['#1b1410','#2a1d15','#3b2a1e','#5a4330','#8a6a48','#6e6a66','#a8a29b','#c9b48a'],IRIS=['#4a2f1c','#5b3a20','#3a2716','#43617a','#5e7347','#6a5a3a'];
+ function faceTex(skinLin,seed){const key=skinLin.getHexString()+'|'+seed;if(FTX.has(key))return FTX.get(key);const T=THREE;
+  const rnd=(k=>()=>(k=(k*16807)%2147483647)/2147483647)(1+(seed*7919)%2147483646);
+  const hair=new T.Color(HAIRS[Math.floor(rnd()*HAIRS.length)]).convertSRGBToLinear(),beard=rnd()<.45,stub=beard?.32+rnd()*.25:.07+rnd()*.08,bw=.85+rnd()*.3;
+  const W=512,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),d=im.data;
+  const sk=skinLin.clone(),lip=sk.clone().lerp(new T.Color(.36,.1,.09),.42).multiplyScalar(.8),blush=sk.clone().lerp(new T.Color(.55,.16,.13),.22),shadow=sk.clone().multiplyScalar(.62);
+  const N=FT.N,hash=(i,j)=>{let h=(i*374761393+j*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295},vn=(u,v,f)=>{const X=u*f,Y=v*f,i=Math.floor(X),j=Math.floor(Y),a=X-i,b2=Y-j,s1=a*a*(3-2*a),s2=b2*b2*(3-2*b2);return(hash(i,j)*(1-s1)+hash(i+1,j)*s1)*(1-s2)+(hash(i,j+1)*(1-s1)+hash(i+1,j+1)*s1)*s2},noise=(u,v)=>vn(u,v,64)*.6+vn(u,v,160)*.4,hn=(u,v)=>hash(Math.floor(u*1024),Math.floor(v*1024))*.5+vn(u,v,220)*.5;
+  const toS=v=>Math.round(255*Math.min(1,Math.max(0,v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)));
+  const sm=(e0,e1,v)=>{const t=Math.max(0,Math.min(1,(v-e0)/(e1-e0)));return t*t*(3-2*t)};
+  for(let py=0;py<H;py++){const t=1-(py+.5)/H,dy=-.006+t*.298,a=ftab('a',dy)||1e-4;
+   for(let px=0;px<W;px++){const u=(px+.5)/W,th=(u-.5)*Math.PI*2,sn=Math.sin(th),cs=Math.cos(th),X=a*Math.sign(sn)*Math.pow(Math.abs(sn),2/N),ax=Math.abs(X),at=Math.abs(th);
+    let r=sk.r,g=sk.g,b=sk.b;const mix=(C,k)=>{r+=(C.r-r)*k;g+=(C.g-g)*k;b+=(C.b-b)*k};
+    const n0=noise(u,t);r*=.97+n0*.05;g*=.97+n0*.045;b*=.97+n0*.04;
+    if(cs>0){
+     mix(blush,.55*G2((ax-.05)/.022,(dy-.112)/.02));                                      /* cheeks */
+     mix(blush,.25*G2(X/.012,(dy-.1)/.012));                                              /* nose tip */
+     mix(shadow,.35*G2((ax-.033)/.024,(dy-.139)/.014)+.25*G2((ax-.03)/.02,(dy-.128)/.006)); /* around and under the eyes */
+     mix(shadow,.3*G2(X/.022,(dy-.089)/.004));                                            /* under the nose */
+     /* lips */
+     const ul=Math.max(0,1-ax/.0215),ue=.0728+.0011*Math.cos(Math.min(1,ax/.008)*Math.PI),lipU=sm(.0645,.0662,dy)*(1-sm(ue-.0016,ue,dy))*sm(0,.25,ul),lipL=sm(.0535,.0565,dy)*(1-sm(.0632,.0645,dy))*sm(0,.3,Math.max(0,1-ax/.0195));
+     mix(lip,Math.max(lipU,lipL));mix(shadow,.25*G2(X/.018,(dy-.051)/.003));mix(new T.Color(1,1,1),.08*G2(X/.01,(dy-.059)/.002));
+     mix(shadow,.85*G2(X/.021,(dy-.0641)/.0013)*sm(0,.15,1-ax/.024));mix(shadow,.3*G2((ax-.023)/.003,(dy-.064)/.003));                       /* the mouth line */
+     /* stubble or a beard over the jaw, chin and lip */
+     const jaw=(1-sm(.07+.03*sm(.3,1.1,at),.085+.035*sm(.3,1.1,at),dy))*sm(-.006,.01,dy)*(1-sm(1.3,1.5,at)),must=G2(X/.024,(dy-.0775)/.0045)*(1-G2(X/.01,(dy-.083)/.004)),onlip=Math.max(lipU,lipL);
+     const sb=Math.max(jaw,must)*(1-onlip)*(1-.7*G2(X/.012,(dy-.045)/.004));
+     if(sb>0){const hv=hn(u,t);mix(hair,sb*stub*(.55+hv*.45))}
+     /* eyebrows: an arch over each eye, thicker toward the nose */
+     const bx=(ax-.012)/.042;if(bx>-.1&&bx<1.08){const cy0=.164+.007*Math.sin(Math.min(1,Math.max(0,bx))*Math.PI*.85)-.004*bx,th2=(.0055-.0025*bx)*bw,e=Math.abs(dy-cy0)/th2;if(e<1.3){const hv=hn(u*1.7,t*3.1);mix(hair,(1-sm(.6,1.3,e))*sm(-.1,.06,bx)*(1-sm(.95,1.08,bx))*(.75+hv*.25))}}
+     mix(shadow,.75*(G2((ax-.006)/.0028,(dy-.0905)/.0018)));                                 /* nostrils */
+     mix(shadow,.22*G2(X/.004,(dy-.079)/.006));                                             /* philtrum */
+     /* lid crease */
+     mix(shadow,.28*G2((ax-.033)/.018,(dy-.153)/.0022));
+    }
+    /* hair: the back and sides under the cap, sideburns, a soft hairline */
+    const hl=at>1.42?.1:at>1.28?.115:1;const hm=Math.max(sm(hl,hl+.008,dy)*sm(1.26,1.34,at),sm(.25,.262,dy)*sm(.0,.4,at+.4));
+    if(hm>0){const hv=hn(u*.6,t*5.7);mix(hair,hm*(.88+hv*.12))}
+    mix(shadow,.35*(1-sm(-.006,.02,dy)));                                                  /* under the jaw */
+    const o=(py*W+px)*4;d[o]=toS(r);d[o+1]=toS(g);d[o+2]=toS(b);d[o+3]=255}}
+  x.putImageData(im,0,0);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
+  /* the eyes: whites, iris, pupil, a highlight */
+  const e=document.createElement('canvas');e.width=256;e.height=128;const ex=e.getContext('2d');ex.fillStyle='#c2b6a7';ex.fillRect(0,0,256,128);
+  const gr=ex.createRadialGradient(64,64,4,64,64,70);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(150,90,80,.35)');ex.fillStyle=gr;ex.fillRect(0,0,256,128);
+  const ic=IRIS[Math.floor(rnd()*IRIS.length)];ex.fillStyle=ic;ex.beginPath();ex.ellipse(64,64,22,19,0,0,7);ex.fill();ex.strokeStyle='rgba(0,0,0,.55)';ex.lineWidth=2.5;ex.stroke();
+  ex.fillStyle='#0a0807';ex.beginPath();ex.ellipse(64,64,8,7,0,0,7);ex.fill();
+  const et=new T.CanvasTexture(e);et.colorSpace=T.SRGBColorSpace;
+  const out={tx,et,hair};FTX.set(key,out);return out}
  function gearGeo(Dt){const T=THREE,b=Dt.box['DEF-head'],hc=b.min.clone().add(b.max).multiplyScalar(.5),hs=b.max.clone().sub(b.min);
   /* everything below is built in the body's rest space (y up, facing +z), then hung on a bone */
   const r=Math.max(hs.x,hs.z)*.6,G={},cy=hc.y+.02,cz=hc.z-.01;
-  helmGeo(G,r,cy,cz);
+  helmGeo(G,r,cy,cz);try{const fg=faceGeo(Dt);G.fhead=fg.fhead;G.fskin=fg.fskin;G.feyes=fg.feyes}catch(e){console.warn('face',e)}
   /* shoulder pads under the jersey and the numbers on it */
   const ua=Dt.head[Dt.jName.indexOf('DEF-upper_arm.L')],sw=Math.abs(ua.x),sy=ua.y,ch2=Dt.box['DEF-spine.003'],front=ch2.max.z,back=ch2.min.z;
   const TR=Dt.TOR,zc=TR.zc,rx=sw+.045,rz=Math.max(.14,(front-back)*.6),ry=.115,pcy=sy-.03,n_=2.7,PI_=Math.PI,P0=.13*PI_;
@@ -411,14 +506,17 @@ const ATH=(()=>{
   outer.add(root);outer.quaternion.copy(Dt.OQ);outer.scale.setScalar(S);const wrap=new T.Group();wrap.add(outer);
   const p={obj:wrap,outer,root,mesh,bones,Q:{},kit:{}};
   /* kit on the bones */
-  const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m);k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
+  const hang=(bn,key,g,m,cast)=>{const k=new T.Mesh(g,m||mat('nil',()=>new T.MeshBasicMaterial({visible:false})));k.matrixAutoUpdate=false;k.matrix.copy(Dt.HANG[key]);k.castShadow=!!cast;bones[bn].add(k);return k};
   p.kit.shell=hang('DEF-head','head',Dt.G.shell,null,true);p.kit.mask=hang('DEF-head','head',Dt.G.mask,null,false);p.kit.stripe=hang('DEF-head','head',Dt.G.stripe,null,false);
   p.kit.logoL=hang('DEF-head','head',Dt.G['logo-1'],null);p.kit.logoR=hang('DEF-head','head',Dt.G.logo1,null);
-  for(const n of['liner','trim','bump','strap','cap','back','visor','shades'])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
+  for(const n of['liner','trim','bump','strap','cap','back','visor','shades','fhead','fskin','feyes'])if(Dt.G[n])p.kit[n]=hang('DEF-head','head',Dt.G[n],null,n==='cap'||n==='fhead');p.kit.stk=hang('DEF-head','head',new THREE.BufferGeometry(),null);
   p.kit.pads=hang('DEF-spine.003','chest',Dt.G.pads,null,true);p.kit.numF=hang('DEF-spine.003','chest',Dt.G.numF,null);p.kit.numB=hang('DEF-spine.003','chest',Dt.G.numB,null);
   dress(p,o);if(!MOC.ready&&!p.obj.parent)try{mocInit(p)}catch(e){console.warn("mocap",e);MOC.ready=true}return p}
  function dress(p,o){const T=THREE;colors(p,o);const k=p.kit;
-  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;if(k.shades){k.shades.visible=!!o.shades;if(o.shades)k.shades.material=mat('shades',()=>new T.MeshStandardMaterial({color:0x0c0d10,roughness:.12,metalness:.55}))}const Y=style(o),E=env();
+  const hb=!o.cap;for(const n of['shell','mask','stripe','logoL','logoR','liner','trim','bump','strap','stk','back'])k[n].visible=hb;k.cap.visible=!hb;if(k.fhead){const on=!hb&&!o.noFace;k.fhead.visible=k.fskin.visible=k.feyes.visible=on;if(on){const sl=col(o.skin||'#c58c5c').convertSRGBToLinear(),sd=o.faceSeed!=null?o.faceSeed:Math.abs(hsh('f'+(o.name||'')+(o.team||'')+(o.num||''))|0)%9973,ft=faceTex(sl,sd);
+   k.fhead.material=mat('fh|'+sl.getHexString()+'|'+sd,()=>new T.MeshPhysicalMaterial({map:ft.tx,roughness:.62,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
+   k.fskin.material=mat('fs|'+sl.getHexString(),()=>new T.MeshPhysicalMaterial({color:sl.clone().multiplyScalar(.97),roughness:.6,sheen:.4,sheenColor:sl.clone().multiplyScalar(.6),sheenRoughness:.6}));
+   k.feyes.material=mat('fe|'+sd,()=>new T.MeshPhysicalMaterial({map:ft.et,roughness:.08,clearcoat:1,clearcoatRoughness:.05}))}}if(k.shades){k.shades.visible=!!o.shades;if(o.shades)k.shades.material=mat('shades',()=>new T.MeshStandardMaterial({color:0x0c0d10,roughness:.12,metalness:.55}))}const Y=style(o),E=env();
   /* about a third of players wear an eye shield: clear, smoked or mirrored */
   const vh=hsh('v'+o.num+(o.team||'')),vt=o.visor!=null?o.visor:(vh%100<34?['clear','smoke','smoke','mirror'][vh>>8&3]:'');k.visor.visible=hb&&!!vt;
   if(vt)k.visor.material=mat('v|'+vt,()=>new T.MeshPhysicalMaterial(vt==='clear'?{color:0xe8f0f4,transparent:true,opacity:.18,roughness:.02,metalness:0,clearcoat:1,envMap:E,envMapIntensity:1.2,side:T.DoubleSide,depthWrite:false}:

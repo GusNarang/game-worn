@@ -206,7 +206,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
  const SL={f:[],key:'',cut:null},slz=()=>STG==='hs'?27.75:28.6;let STG='hs',SC=null;
  const slSide=id=>ctx&&ctx.o&&id===ctx.o.home?-1:1;
  function slKit(f,tm,skin,ofc){const u=f.userData,T=T_(),sk=SKIN[skin%SKIN.length];u.coach=1;u.redress=()=>slKit(f,tm,skin,ofc);
-  if(u.ath){ATH.dress(u.ath,{jer:ofc?'#f2f2ef':tm.p,pan:ofc?'#2b2d33':'#b9a982',sock:ofc?'#2b2d33':'#b9a982',skin:sk,cleat:'#1b1c1f',glove:sk,arm:sk,helm:ofc?tm.p:vgShade(tm.p,-.15),mask:'#cccccc',stripe:tm.s,cap:1,noName:1,shades:!ofc,letter:String(tm.ab||tm.name||'?')[0].toUpperCase(),abbr:'',team:tm.name||'',tp:tm.p,ts:tm.s,name:'',num:'',numC:'#ffffff',numOut:'#000000'});const k=u.ath.kit;for(const n of['pads','numF','numB'])if(k[n])k[n].visible=false}
+  if(u.ath){ATH.dress(u.ath,{jer:ofc?'#f2f2ef':tm.p,pan:ofc?'#2b2d33':'#b9a982',sock:ofc?'#2b2d33':'#b9a982',skin:sk,cleat:'#1b1c1f',glove:sk,arm:sk,helm:ofc?tm.p:vgShade(tm.p,-.15),mask:'#cccccc',stripe:tm.s,cap:1,noName:1,shades:!ofc,faceSeed:(f.id||0)*17+skin,letter:String(tm.ab||tm.name||'?')[0].toUpperCase(),abbr:'',team:tm.name||'',tp:tm.p,ts:tm.s,name:'',num:'',numC:'#ffffff',numOut:'#000000'});const k=u.ath.kit;for(const n of['pads','numF','numB'])if(k[n])k[n].visible=false}
   else{const P=u.parts;for(const k of['h','mask','face','logo','vis','num'])P[k].forEach(m=>m.visible=false);P.j.forEach(m=>m.material=new T.MeshStandardMaterial({color:ofc?0xf2f2ef:tm.p,roughness:.8}))}
   if(!u.kitX){const dk=new T.MeshStandardMaterial({color:0x15161a,roughness:.45,metalness:.35}),g=new T.Group();
    /* headset: band over the cap, a cup on each ear, the mic boom */
@@ -280,7 +280,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
    const wt=legB?0:idl?1:Math.max(0,Math.min(1,(sp-.3)/.7));m.wL=damp(m.wL,wt,8,dt);for(let s2=0;s2<2;s2++)m.wA[s2]=damp(m.wA[s2],armB[s2]?0:wt,14,dt);m.sp=sp;m.ph+=dt*sp/ATH.cycle(Math.max(.3,sp))}
   apply(f,t,dt,a.rate);f.updateMatrixWorld(true);if(a.sl&&u.ath)athDrive(f)}
  /* crew in plain clothes (photographers): no pads, no numbers, a cap; put back to a player's kit afterward */
- function scCrew(f,jer,pan,skin,sc){const u=f.userData;if(!u.ath)return;ATH.dress(u.ath,{jer,pan,sock:pan,skin:SKIN[skin%SKIN.length],cleat:'#1b1c1f',glove:SKIN[skin%SKIN.length],arm:SKIN[skin%SKIN.length],helm:'#222',mask:'#222',stripe:'#222',cap:1,noName:1,letter:'',abbr:'',team:'',tp:jer,ts:jer,name:'',num:'',numC:'#fff',numOut:'#000'});const k=u.ath.kit;for(const n of['pads','numF','numB'])if(k[n])k[n].visible=false;
+ function scCrew(f,jer,pan,skin,sc){const u=f.userData;if(!u.ath)return;ATH.dress(u.ath,{jer,pan,sock:pan,skin:SKIN[skin%SKIN.length],cleat:'#1b1c1f',glove:SKIN[skin%SKIN.length],arm:SKIN[skin%SKIN.length],helm:'#222',mask:'#222',stripe:'#222',cap:1,noName:1,faceSeed:(f.id||0)*31+skin,letter:'',abbr:'',team:'',tp:jer,ts:jer,name:'',num:'',numC:'#fff',numOut:'#000'});const k=u.ath.kit;for(const n of['pads','numF','numB'])if(k[n])k[n].visible=false;
   const T=T_(),g=new T.Group(),bm=new T.MeshStandardMaterial({color:0x101113,roughness:.35,metalness:.4}),b=new T.Mesh(new T.BoxGeometry(.12,.1,.15),bm),l=new T.Mesh(new T.CylinderGeometry(.04,.045,.16,12),bm);l.rotation.z=Math.PI/2;l.position.x=.13;g.add(b,l);g.position.set(.17,0,0);u.hd.add(g);sc.undo.push(()=>{g.parent&&g.parent.remove(g);for(const n of['pads','numF','numB'])if(k[n])k[n].visible=true;u.dk=null});return g}
  /* ---------- the camera ---------- */
  function scShoot(sc,t,dt,w,h){const S=sc.shots;let k=0;while(k<S.length-1&&t>=S[k+1].t)k++;const sh=S[k],lt=t-sh.t,r=sh.f(lt,sc),cut=sc.shot!==k;sc.shot=k;
@@ -492,6 +492,8 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   if(t>sc.dur){sc.end(true);return}if(sc.ov){const f=sc.ov.querySelector('.fd');if(f)f.style.opacity=t<.45?String(1-t/.45):t>sc.dur-.5?String((t-(sc.dur-.5))/.5):'0'}
   for(const e of sc.ev)if(!e.done&&t>=e.t){e.done=1;try{e.fn()}catch(x){console.warn('scene',x)}}
   for(const a of sc.A)scActorStep(a,t,sdt);if(sc.upd)sc.upd(t,sdt);const[w,h]=size();scShoot(sc,t,dt,w,h)}
+ /* a part dressed with a material that does not exist would crash three.js the moment it shows: give it a hidden one */
+ {let NILM=null;const nil=f=>{f.traverse(o=>{if((o.isMesh||o.isSprite)&&!o.material)o.material=NILM||(NILM=new (T_().MeshBasicMaterial)({visible:false}))})};const d0=dress,s0=slKit;dress=function(f,...r){const v=d0.call(this,f,...r);nil(f);return v};slKit=function(f,...r){const v=s0.call(this,f,...r);nil(f);return v}}
  function stage(board,o){STG=(TEAMS[o.home]||{}).stage||'hs';if(!window.THREE||fail||typeof vgWorld!=='function'||!renderer())return false;try{world(o.home,o.tod)}catch(e){console.error(e);fail=true;return false}
   if(host!==board||!R.domElement.isConnected){host=board;board.prepend(R.domElement)}board.classList.add('g3');if(!raf)raf=requestAnimationFrame(idle);return true}
  return{
