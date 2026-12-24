@@ -45,7 +45,7 @@ function film(left,adv,pos0,togo){const P=S.pos,O=G.side==='O',at=effAt(),sk=k=>
   const g3=(typeof GM3!=='undefined')?GM3.attach(a,{home:G.home?S.team:G.opp,off:O?S.team:G.opp,def:O?G.opp:S.team,offHome:O?!!G.home:!G.home,left,togo,col,tod:GM3.todFor(G.opp)}):null;
   if(g3){cv.style.zIndex=1;a.classList.add('a3')}
   /* the reads, drawn over the 3D view: lines and rings sit on the turf in perspective */
-  function draw3(){GM3.frame(sim,cam,performance.now(),a);g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);const pj=GM3.proj,F='"Barlow Condensed",sans-serif';
+  function draw3(){GM3.frame(sim,cam,performance.now(),a);{const r=sim.live||sim.over?1:(GM3.ready??1),v=r>=1?'':String(r);if(cv.style.opacity!==v)cv.style.opacity=v}g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);const pj=GM3.proj,F='"Barlow Condensed",sans-serif';
    const path=(pts,w,c,glow)=>{if(pts.length<2)return;g.lineJoin=g.lineCap='round';if(glow){g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=w+3;g.beginPath();pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]+1.5):g.moveTo(q[0],q[1]+1.5));g.stroke()}g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
    const head=(e,f,c,s=9)=>{if(!e||!f)return;const an=Math.atan2(e[1]-f[1],e[0]-f[0]);g.fillStyle=c;g.beginPath();g.moveTo(e[0]+Math.cos(an)*s,e[1]+Math.sin(an)*s);for(const k of[2.45,-2.45])g.lineTo(e[0]+Math.cos(an+k)*s,e[1]+Math.sin(an+k)*s);g.closePath();g.fill()};
    const seg=(p0,p1,n)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n;o.push([p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t])}return o};
