@@ -30,7 +30,7 @@ function traits0(seed,o){const r=rng(hashS(seed)),R=(a,b)=>a+r()*(b-a);const age
  const hw=R(34.5,39.5);return{r,R,age,old,tone,sk,tex,hc:HAIR[hc],gray,hs,iris:IRIS[iris],beard,
   hw,cw:hw*R(1.02,1.09),jw:hw*R(.8,.93),chw:R(9,13.5),top:R(33,39),chin:R(160,167),
   ey:R(97,102),es:R(17,20),ew:R(9.5,11.8),eh:R(3.3,4.5),tilt:R(-.05,.08),
-  by:R(-1,2),bth:R(2.7,4.3),barc:R(2,5),nw:R(12,18),nl:R(122,129),nb:R(.7,1.3),mw:R(14.5,20),ml:R(3,5.5),ul:R(2.6,3.8),ll:R(3.2,5),smile:R(-.6,1.8),
+  by:R(-1,2),bth:R(2.7,4.3),barc:R(2,5),nw:R(12,18),nl:R(122,129),nb:R(.7,1.3),mw:R(14.5,20),ml:R(3,5.5),ul:R(3.1,4.4),ll:R(3.9,5.8),smile:R(-.6,1.8),
   ear:R(.9,1.12),neck:R(.84,1),bulk:o.coach?R(.85,1):R(1,1.18),glasses:o.coach&&r()<.3,eyeBlack:!o.coach&&r()<.16,recede:old*R(0,14),
   vol:R(.6,1.4),wrinkle:old,lean:o.coach?R(0,.6):R(.4,1.2),brow:R(.7,1.3),chinA:R(.7,1.4),cheekA:R(.6,1.4)}}
 
@@ -155,7 +155,7 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  if(!o.coach){x.strokeStyle=rgb(mix(Sc,P,.3),.7);x.lineWidth=4.5;x.beginPath();x.moveTo(c-sw+2,174);x.quadraticCurveTo(c-sw+14,160,c-sw+30,156);x.moveTo(c+sw-2,174);x.quadraticCurveTo(c+sw-14,160,c+sw-30,156);x.stroke()}
  x.restore();
  /* neck, in the head's shadow */
- const nkw=f.cw*f.neck*(o.coach?.66:.8*Math.min(1.12,f.bulk));x.beginPath();x.moveTo(c-nkw+2,128);x.quadraticCurveTo(c-nkw,150,c-nkw-(o.coach?4:12),166);x.quadraticCurveTo(c,178,c+nkw+(o.coach?4:12),166);x.quadraticCurveTo(c+nkw,150,c+nkw-2,128);x.closePath();x.fillStyle=lin(x,c-nkw,0,c+nkw,0,[[0,rgb(mix(mul(sk,.86),[150,70,50],.08))],[.55,rgb(mix(mul(sk,.72),[140,60,45],.1))],[1,rgb(mix(mul(sk,.48),[90,40,30],.12))]]);x.fill();
+ const nkw=f.cw*f.neck*(o.coach?.66:.8*Math.min(1.12,f.bulk));x.beginPath();x.moveTo(c-nkw+2,128);x.quadraticCurveTo(c-nkw,150,c-nkw-(o.coach?4:12),166);x.quadraticCurveTo(c,178,c+nkw+(o.coach?4:12),166);x.quadraticCurveTo(c+nkw,150,c+nkw-2,128);x.closePath();x.fillStyle=lin(x,c-nkw,0,c+nkw,0,[[0,rgb(mix(mul(sk,.7),[150,70,50],.08))],[.55,rgb(mix(mul(sk,.56),[140,60,45],.1))],[1,rgb(mix(mul(sk,.36),[90,40,30],.12))]]);x.fill();
  soft(x,2.5,()=>{x.strokeStyle=rgb(mul(sk,.42),.35);x.lineWidth=2.2;for(const q of[-1,1]){x.beginPath();x.moveTo(c+q*(nkw-5),132);x.quadraticCurveTo(c+q*(nkw*.55),152,c+q*5,166);x.stroke()}});
  x.save();x.clip();x.fillStyle=lin(x,0,f.chin-6,0,f.chin+20,[[0,rgb(mul(sk,.32),.9)],[1,rgb(mul(sk,.32),0)]]);x.fillRect(0,0,200,200);x.restore();
  x.lineWidth=o.coach?6:6;x.strokeStyle=o.coach?rgb(mix(P,[255,255,255],.1)):rgb(mix(mix(Sc,P,.45),[0,0,0],.15));x.beginPath();x.moveTo(c-nkw-6,163);x.quadraticCurveTo(c,o.coach?184:180,c+nkw+6,163);x.stroke();
@@ -177,9 +177,9 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  else{beardShape(bb,bt==='full');bb.fill()}
  const BD=alphaOf(bC);
  /* height: a rounded dome that follows the silhouette, plus the features */
- const Mb=blurF(M,Math.round(10*s)),H=new Float32Array(N);const midY=(f.top+f.chin)/2,hh=(f.chin-f.top)/2;
+ const Mb=blurF(M,Math.round(10*s)),Ms=blurF(blurF(M,Math.round(16*s)),Math.round(10*s)),H=new Float32Array(N);const midY=(f.top+f.chin)/2,hh=(f.chin-f.top)/2;
  const toX=fx=>K*(Z*fx+100*(1-Z)),toY=fy=>K*(Z*fy+104*(1-Z)),fromX=X=>(X/K-100*(1-Z))/Z,fromY=Y=>(Y/K-104*(1-Z))/Z;
- for(let y=0;y<SZ;y++)for(let X=0;X<SZ;X++){const i=y*SZ+X;if(M[i]<=0)continue;const dx=(fromX(X)-c)/(f.cw+3),dy=(fromY(y)-midY)/hh;H[i]=s*(15*Math.sqrt(Mb[i])+17*Math.sqrt(Math.max(0,1-dx*dx*.95))+9*Math.max(0,1-dx*dx-dy*dy*.8)-3*dx*dx*dx*dx)}
+ for(let y=0;y<SZ;y++)for(let X=0;X<SZ;X++){const i=y*SZ+X;if(M[i]<=0)continue;const dx=(fromX(X)-c)/(f.cw+3),dy=(fromY(y)-midY)/hh;H[i]=s*(15*Math.sqrt(Ms[i])+17*Math.sqrt(Math.max(0,1-dx*dx*.95))+9*Math.max(0,1-dx*dx-dy*dy*.8)-3*dx*dx*dx*dx)}
  const bump=(fx,fy,sx,sy,amp,arr=H)=>{const X0=toX(fx),Y0=toY(fy),SX=sx*s,SY=sy*s,A=amp*s,x0=Math.max(0,Math.floor(X0-3*SX)),x1=Math.min(SZ-1,Math.ceil(X0+3*SX)),y0=Math.max(0,Math.floor(Y0-3*SY)),y1=Math.min(SZ-1,Math.ceil(Y0+3*SY));
   for(let y=y0;y<=y1;y++){const ey=(y-Y0)*(y-Y0)/(2*SY*SY);for(let X=x0;X<=x1;X++){const i=y*SZ+X;if(M[i]<=0)continue;arr[i]+=A*Math.exp(-((X-X0)*(X-X0)/(2*SX*SX)+ey))}}};
  const ey=f.ey,es=f.es,ew=f.ew,eh=f.eh;
@@ -189,29 +189,29 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
   for(let k=0;k<5;k++){const t=k/4;bump(c+q*(nw*.68+t*(mw*1.05-nw*.68+1)),ny-4+t*(my-ny+9),2,2.8,-1.1*(.3+f.wrinkle*1.4+(f.lean>.9?.25:0)))}}
  for(let k=0;k<7;k++){const t=k/6;bump(c,ey+2+t*(ny-7-ey),3.8+t*2.6*f.nb,4.6,(1+t*3.1)*f.nb)}
  bump(c,ny-4,nw*.36,4.8,4*f.nb);bump(c,ny+3.2,nw*.42,1.8,-.9);bump(c,ny+5,1.3,3,-.8);
- bump(c,my-f.ul*.55,mw*.62,f.ul*.75,2.4);bump(c,my+f.ll*.6,mw*.55,f.ll*.85,2.1);bump(c,my,mw*.78,.75,-2.4);bump(c,my+f.ll*1.4+3,mw*.45,2.6,-.7);for(const q of[-1,1]){bump(c+q*1.7,(ny+my)/2,.9,3.2,.7);bump(c+q*(f.jw-4),141,6,9,1.4);bump(c+q*mw*1.08,my+2,2.2,4,-.8)}bump(c,(ny+my)/2+.5,1,3,-.5);bump(c,f.chin-10,f.chw*.9+4,7,4.2*f.chinA);for(const q of[-1,1]){bump(c+q*(f.jw-1),ey+40,4.5,6,2.2);bump(c+q*(f.jw-6),ey+48,7,4,1.2);bump(c+q*(f.jw-9),ey+55,8,4,-1.6)}bump(c,f.chin-3,f.chw*.8,2.6,1.1);
+ bump(c,my-f.ul*.55,mw*.42,f.ul*.75,2.4);bump(c,my+f.ll*.6,mw*.38,f.ll*.85,2.1);bump(c,my,mw*.44,.75,-2.2);bump(c,my+f.ll*1.4+3,mw*.45,2.6,-.7);for(const q of[-1,1]){bump(c+q*1.7,(ny+my)/2,.9,3.2,.7);bump(c+q*(f.jw-4),141,6,9,1.4);bump(c+q*mw*1.08,my+2,2.2,4,-.8)}bump(c,(ny+my)/2+.5,1,3,-.5);bump(c,f.chin-10,f.chw*.9+4,7,4.2*f.chinA);for(const q of[-1,1]){bump(c+q*(f.jw-1),ey+40,4.5,6,2.2);bump(c+q*(f.jw-6),ey+48,7,4,1.2);bump(c+q*(f.jw-9),ey+55,8,4,-1.6)}bump(c,f.chin-3,f.chw*.8,2.6,1.1);
  if(bt==='full'||bt==='goatee'||bt==='mus')for(let i=0;i<N;i++)if(BD[i]>0)H[i]+=BD[i]*2.2*s*(bt==='full'?1:.6);
  /* skin color that shifts across the face */
  const Rr=new Float32Array(N),Gg=new Float32Array(N),Bb=new Float32Array(N);for(let i=0;i<N;i++){Rr[i]=sk[0];Gg[i]=sk[1];Bb[i]=sk[2]}
  const tint=(fx,fy,sx,sy,mr,mg,mb,k)=>{const X0=toX(fx),Y0=toY(fy),SX=sx*s,SY=sy*s,x0=Math.max(0,Math.floor(X0-3*SX)),x1=Math.min(SZ-1,Math.ceil(X0+3*SX)),y0=Math.max(0,Math.floor(Y0-3*SY)),y1=Math.min(SZ-1,Math.ceil(Y0+3*SY));
   for(let y=y0;y<=y1;y++)for(let X=x0;X<=x1;X++){const i=y*SZ+X,g=k*Math.exp(-((X-X0)*(X-X0)/(2*SX*SX)+(y-Y0)*(y-Y0)/(2*SY*SY)));Rr[i]*=1+(mr-1)*g;Gg[i]*=1+(mg-1)*g;Bb[i]*=1+(mb-1)*g}};
- const red=f.tone>=5?.2:f.tone>=3?.3:.38;tint(c,my+6,mw*1.4,12,.97,1,1.03,.5);for(const q of[-1,1]){tint(c+q*f.cw*.55,ey+19,11,9,1.08,.9,.88,red);tint(c+q*es,ey+eh*3,ew*1.1,2.6,.92,.9,.94,.6);tint(c+q*es,ey+eh*2.4,ew,3,.9,.88,.9,.8)}tint(c,ny-3,nw*.4,5,1.05,.9,.88,red*.9);tint(c,f.top+20,f.hw*.6,10,1.02,1.0,.94,.6);
+ const red=f.tone>=5?.2:f.tone>=3?.3:.38;tint(c,my+6,mw*1.4,12,.97,1,1.03,.5);for(const q of[-1,1]){tint(c+q*f.cw*.55,ey+19,11,9,1.08,.9,.88,red);tint(c+q*es,ey+eh*3,ew*1.1,2.6,.92,.9,.94,.6);tint(c+q*es,ey+eh*2.4,ew,3,.9,.88,.9,.8)}tint(c,ny-3,nw*.4,5,1.05,.9,.88,red*.9);for(const q of[-1,1]){tint(c+q*es,ey-2,ew*1.05,eh*1.8,.9,.87,.9,.8);tint(c+q*(es+ew*.95),ey,ew*.5,eh*1.6,.93,.91,.93,.6)}tint(c,my+f.ll+4,mw*.7,3,.9,.88,.9,.5);tint(c,f.top+20,f.hw*.6,10,1.02,1.0,.94,.6);
  const shave=(bt==='none'||bt==='stubble')&&f.age>=19,stb=mix(mul(sk,.55),fh,.25);
  for(let i=0;i<N;i++){if(M[i]<=0)continue;const n=1+(r()-.5)*.03;Rr[i]*=n;Gg[i]*=n;Bb[i]*=n;
   if(LP[i]>0){const a=LP[i];Rr[i]+=(lip[0]-Rr[i])*a;Gg[i]+=(lip[1]-Gg[i])*a;Bb[i]+=(lip[2]-Bb[i])*a}
   if(BD[i]>0){const a=BD[i]*(bt==='stubble'?.2+r()*.22:shave&&bt==='none'?0:.78+r()*.2)*(bt==='none'?0:1),bc_=bt==='stubble'?stb:mix(mul(fh,.62),mul(sk,.5),.25);Rr[i]+=(bc_[0]-Rr[i])*a;Gg[i]+=(bc_[1]-Gg[i])*a;Bb[i]+=(bc_[2]-Bb[i])*a;if(shave){const k=BD[i]*.04;Rr[i]*=1-k;Gg[i]*=1-k*.8;Bb[i]*=1-k*.5}}}
- for(let i=0;i<N;i++)if(M[i]>0)H[i]+=(r()-.5)*.12*(BD[i]>.3&&bt!=='none'&&bt!=='stubble'?3:1);
+ for(let i=0;i<N;i++)if(M[i]>0)H[i]+=(r()-.5)*.15*(BD[i]>.3&&bt!=='none'&&bt!=='stubble'?2.5:1);
  /* light it */
- const Hb=blurF(H,Math.round(4*s)),Lx=-.5,Ly=-.55,Lz=.68,Ll=Math.hypot(Lx,Ly,Lz),lx=Lx/Ll,ly=Ly/Ll,lz=Lz/Ll,hx=lx,hy=ly,hz=lz+1,hL=Math.hypot(hx,hy,hz),dl=Math.hypot(Lx,Ly),dx2=Lx/dl,dy2=Ly/dl,tanE=Lz/dl;
- const oil=(X,Y)=>{const fx=fromX(X),fy=fromY(Y);if(fy>ey+30)return 0;return .55*Math.exp(-((fx-c)**2/(2*14*14)+(fy-(f.top+24))**2/(2*12*12)))+.75*Math.exp(-((fx-c)**2/(2*5*5)+(fy-(ny-8))**2/(2*12*12)))+.3*Math.exp(-((Math.abs(fx-c)-f.cw*.6)**2/(2*7*7)+(fy-(ey+13))**2/(2*5*5)))};
+ const Hb=blurF(H,Math.round(4*s)),Lx=-.62,Ly=-.5,Lz=.58,Ll=Math.hypot(Lx,Ly,Lz),lx=Lx/Ll,ly=Ly/Ll,lz=Lz/Ll,hx=lx,hy=ly,hz=lz+1,hL=Math.hypot(hx,hy,hz),dl=Math.hypot(Lx,Ly),dx2=Lx/dl,dy2=Ly/dl,tanE=Lz/dl;
+ const oil=(X,Y)=>{const fx=fromX(X),fy=fromY(Y);if(fy>ey+30)return 0;return .55*Math.exp(-((fx-c)**2/(2*14*14)+(fy-(f.top+24))**2/(2*12*12)))+.42*Math.exp(-((fx-c)**2/(2*4*4)+(fy-(ny-6))**2/(2*9*9)))+.3*Math.exp(-((Math.abs(fx-c)-f.cw*.6)**2/(2*7*7)+(fy-(ey+13))**2/(2*5*5)))};
  const hd=x.createImageData(SZ,SZ),D=hd.data,SH=new Float32Array(N);
  for(let y=0;y<SZ;y++)for(let X=0;X<SZ;X++){const i=y*SZ+X;if(M[i]<=0)continue;let sh=0;for(const d of[2,4,7,11,16]){const dd=d*s/1.3,sx=Math.round(X+dx2*dd),sy=Math.round(y+dy2*dd);if(sx<0||sy<0||sx>=SZ||sy>=SZ)break;const j=sy*SZ+sx;if(M[j]<=0)continue;const over=(H[j]-H[i]-dd*tanE)/(3*s);if(over>sh)sh=over}SH[i]=Math.min(1,sh)}
  const SHb=blurF(SH,Math.round(1.6*s));
  for(let y=1;y<SZ-1;y++)for(let X=1;X<SZ-1;X++){const i=y*SZ+X;if(M[i]<=0)continue;
   let nx=-(H[i+1]-H[i-1])*.5,ny_=-(H[i+SZ]-H[i-SZ])*.5,nz=1;const nl_=Math.hypot(nx,ny_,nz);nx/=nl_;ny_/=nl_;nz/=nl_;
   const ndl=nx*lx+ny_*ly+nz*lz,sh=SHb[i];
-  let d=Math.max(0,(ndl+.32)/1.32)*(1-.4*sh);const cav=Math.min(1,Math.max(0,(Hb[i]-H[i])/(2.6*s))),ao=1-.5*cav;
-  const edg=.6+.4*Math.min(1,Math.sqrt(Mb[i])*1.2),sss=d*(1-d)*4,amb=.3,lit=(amb+.82*d)*ao*edg,wm=Math.max(0,1-lit);let R_=Rr[i]*lit*(1+.03*wm)+sss*14*(1-sh),G_=Gg[i]*lit*(1-.09*wm)+sss*3,B_=Bb[i]*lit*(1-.2*wm);
+  let d=Math.max(0,(ndl+.32)/1.32)*(1-.4*sh);const cav=Math.min(1,Math.max(0,(Hb[i]-H[i])/(2.1*s))),ao=1-.72*cav;
+  const edg=.6+.4*Math.min(1,Math.sqrt(Mb[i])*1.2),sss=d*(1-d)*4,amb=.24+.04*(f.tone/7),lit=(amb+.9*d)*ao*edg,wm=Math.max(0,1-lit);let R_=Rr[i]*lit*(1+.03*wm)+sss*14*(1-sh),G_=Gg[i]*lit*(1-.09*wm)+sss*3,B_=Bb[i]*lit*(1-.2*wm);
   const sp=Math.pow(Math.max(0,(nx*hx+ny_*hy+nz*hz)/hL),18)*(.18+oil(X,y))*(1-sh)*(1-.85*BD[i]*(bt==='none'?0:1))*58*(1+(1-f.tone/7)*.2);R_+=sp;G_+=sp;B_+=sp*.95;
   const rim=Math.pow(1-Math.max(0,nz),2.4)*Math.max(0,nx)*.55;R_+=rim*(P[0]*.6+90);G_+=rim*(P[1]*.6+90);B_+=rim*(P[2]*.6+100);
   const k=i*4;D[k]=R_;D[k+1]=G_;D[k+2]=B_;D[k+3]=M[i]*255}
@@ -229,11 +229,13 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  /* eyes: almond, set in the socket, mostly lid */
  for(const q of[-1,1]){const ex=c+q*es,w=ew,h=eh,t=f.tilt*q;x.save();x.translate(ex,ey);x.rotate(-t);
   const eye=()=>{x.beginPath();x.moveTo(-w,.3);x.bezierCurveTo(-w*.45,-h*1.45,w*.45,-h*1.55,w,-h*.2);x.bezierCurveTo(w*.5,h*1.0,-w*.45,h*1.05,-w,.3);x.closePath()};
-  soft(x,.35,()=>{eye();x.fillStyle=rgb(mix(mul(sk,.8),[225,214,204],.62));x.fill()});x.save();eye();x.clip();
+  soft(x,.35,()=>{eye();x.fillStyle=rgb(mix(mul(sk,.72),[214,204,196],.48));x.fill()});x.save();eye();x.clip();
   x.fillStyle=lin(x,-w,0,w,0,[[0,'rgba(110,70,60,.45)'],[.35,'rgba(0,0,0,0)'],[.7,'rgba(0,0,0,0)'],[1,'rgba(90,60,50,.5)']]);x.fillRect(-w,-h*2,w*2,h*4);
   const ir=h*1.32,ix=q*-.5+R(-.3,.3),iy=-h*.22;ell(x,ix,iy,ir,ir);x.fillStyle=rad(x,ix,iy,ir*.15,ir,[[0,rgb(mix(f.iris,[255,255,255],.18))],[.62,rgb(f.iris)],[.92,rgb(mul(f.iris,.5))],[1,rgb(mul(f.iris,.3))]]);x.fill();
   ell(x,ix,iy,ir*.4,ir*.4);x.fillStyle='#070605';x.fill();
-  x.fillStyle=lin(x,0,-h*1.6,0,h*.35,[[0,'rgba(0,0,0,.72)'],[.6,'rgba(0,0,0,.18)'],[1,'rgba(0,0,0,0)']]);x.fillRect(-w,-h*2,w*2,h*2.4);
+  x.fillStyle=lin(x,0,-h*1.6,0,h*.5,[[0,'rgba(0,0,0,.8)'],[.55,'rgba(0,0,0,.28)'],[1,'rgba(0,0,0,0)']]);x.fillRect(-w,-h*2,w*2,h*2.6);
+  /* the upper lid: skin that covers the top of the iris */
+  x.beginPath();x.moveTo(-w-1,.3);x.bezierCurveTo(-w*.45,-h*1.5,w*.45,-h*1.6,w+1,-h*.2);x.bezierCurveTo(w*.45,-h*1.05,-w*.45,-h*.95,-w-1,.3);x.closePath();x.fillStyle=lin(x,0,-h*1.6,0,-h*.4,[[0,rgb(mul(sk,.62))],[1,rgb(mul(sk,.48))]]);x.fill();
   ell(x,ix-ir*.38,iy-ir*.3,ir*.17,ir*.15);x.fillStyle='rgba(255,255,255,.85)';x.fill();x.restore();
   soft(x,.45,()=>{x.beginPath();x.moveTo(-w-.6,.3);x.bezierCurveTo(-w*.45,-h*1.5,w*.45,-h*1.62,w+.6,-h*.2);x.lineWidth=1.35;x.strokeStyle='rgba(22,14,12,.78)';x.stroke();
    x.beginPath();x.moveTo(-w*.85,-h*1.25);x.bezierCurveTo(-w*.3,-h*2.5,w*.4,-h*2.55,w*.95,-h*1.15);x.lineWidth=1;x.strokeStyle=rgb(mul(sk,.45),.5);x.stroke();
@@ -246,7 +248,9 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
   x.lineCap='round';for(let i=0;i<170;i++){const t=r(),px=bx+q*(-bw*.85+t*bw*1.9),py=by-Math.sin(t*Math.PI*.9)*f.barc*.7+t*1.5,th=f.bth*(1-t*.55);x.strokeStyle=rgb(bc,R(.22,.6));x.lineWidth=R(.35,.72);x.beginPath();x.moveTo(px,py+R(-th,th)*.45);x.lineTo(px+q*R(1.8,3.6),py-R(.3,th*.8));x.stroke()}}
  /* mouth line and nostril depth */
  soft(x,.9,()=>{x.beginPath();x.moveTo(c-mw-.5,my-sm*.45);x.quadraticCurveTo(c,my+1.1,c+mw+.5,my-sm*.45);x.lineWidth=.95;x.strokeStyle=rgb(mul(lip,.32),.55);x.stroke();for(const q of[-1,1]){ell(x,c+q*(mw+.6),my-sm*.45+.3,1.6,1.2);x.fillStyle=rgb(mul(sk,.3),.28);x.fill()}ell(x,c-2,my+f.ll*.55,mw*.38,f.ll*.28);x.fillStyle='rgba(255,240,235,.13)';x.fill();
-  for(const q of[-1,1]){ell(x,c+q*nw*.23,ny+1.4,nw*.1,1.1,q*.35);x.fillStyle=rgb(mul(sk,.34),.32);x.fill()}});
+  x.beginPath();x.moveTo(c-mw*.9,my-sm*.4);x.bezierCurveTo(c-mw*.5,my-f.ul*1.1,c+mw*.5,my-f.ul*1.1,c+mw*.9,my-sm*.4);x.quadraticCurveTo(c,my+.4,c-mw*.9,my-sm*.4);x.fillStyle=rgb(mul(lip,.55),.35);x.fill();
+  ell(x,c,my+f.ll*1.35+1.5,mw*.55,1.6);x.fillStyle=rgb(mul(sk,.35),.3);x.fill();for(const q of[-1,1]){x.beginPath();x.moveTo(c+q*1.6,ny+3.5);x.lineTo(c+q*2.2,my-f.ul*1.1);x.lineWidth=.6;x.strokeStyle=rgb(mul(sk,.6),.12);x.stroke()}
+  for(const q of[-1,1]){ell(x,c+q*nw*.23,ny+1.4,nw*.1,1,q*.35);x.fillStyle=rgb(mul(sk,.34),.22);x.fill()}});
  if(f.fem){x.save();x.strokeStyle='rgba(14,9,7,.7)';x.lineWidth=.95;x.lineCap='round';for(const q of[-1,1]){x.save();x.translate(c+q*f.es,f.ey);x.rotate(-f.tilt*q);for(let i=0;i<5;i++){const t=.25+i*.17,px=q*f.ew*t,py=-f.eh*1.45*(1-t*t)+.3-.6;x.beginPath();x.moveTo(px,py);x.lineTo(px+q*(1.6+t*1.6),py-2.4-t*.8);x.stroke()}x.restore()}x.restore()}
  /* hair on top, painted on its own layer so it can be lit and cast a shadow */
  const hc2=canv(),X0=x;x=hc2.getContext('2d');faceT(x);
@@ -258,9 +262,9 @@ function paintC(seed,o){const f=traits(seed,o),{r,R}=f,cv=canv();let x=cv.getCon
  /* glasses */
  faceT(x);if(f.glasses){x.strokeStyle='rgba(25,22,20,.9)';x.lineWidth=1.8;for(const q of[-1,1]){x.beginPath();x.roundRect(c+q*es-ew*1.4,ey-eh*2.1,ew*2.8,eh*4.1,4);x.stroke();x.fillStyle='rgba(255,255,255,.05)';x.fill()}x.beginPath();x.moveTo(c-es+ew*1.4,ey-2);x.quadraticCurveTo(c,ey-5,c+es-ew*1.4,ey-2);x.stroke()}
  /* film grade: soften edges, vignette, grain */
- x.setTransform(1,0,0,1,0,0);{const id=x.getImageData(0,0,SZ,SZ),d=id.data,t=canv(),tc=t.getContext('2d');tc.filter='blur(1.2px)';tc.drawImage(cv,0,0);const b=tc.getImageData(0,0,SZ,SZ).data;for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++){const v=d[i+k]+(d[i+k]-b[i+k])*.55;d[i+k]=v<0?0:v>255?255:v}x.putImageData(id,0,0)}
+ x.setTransform(1,0,0,1,0,0);{const id=x.getImageData(0,0,SZ,SZ),d=id.data,t=canv(),tc=t.getContext('2d');tc.filter='blur(1.2px)';tc.drawImage(cv,0,0);const b=tc.getImageData(0,0,SZ,SZ).data;for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++){const v=d[i+k]+(d[i+k]-b[i+k])*.22;d[i+k]=v<0?0:v>255?255:v}x.putImageData(id,0,0)}
  x.save();x.globalCompositeOperation='soft-light';x.fillStyle='rgba(255,170,110,.14)';x.fillRect(0,0,SZ,SZ);x.restore();
- x.setTransform(K,0,0,K,0,0);x.fillStyle=rad(x,c,100,60,150,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.42)']]);x.fillRect(0,0,200,200);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='soft-light';x.globalAlpha=.1;x.drawImage(noise(),0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';
+ x.setTransform(K,0,0,K,0,0);x.fillStyle=rad(x,c,100,60,150,[[0,'rgba(0,0,0,0)'],[1,'rgba(0,0,0,.42)']]);x.fillRect(0,0,200,200);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='soft-light';x.globalAlpha=.16;x.drawImage(noise(),0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';
  return cv}
 const paint=(seed,o)=>paintC(seed,o).toDataURL('image/jpeg',.9);window._paintC=(s,o)=>paintC(s,o);
 
