@@ -68,7 +68,7 @@ const ATH=(()=>{
    d+=.012*sm(2.3,2.6,a)*sm(.5*PI,.6*PI,ph);                                             /* flared back over the neck */
    d+=.05*(1-sm(.25,.75,a))*sm(.22*PI,.4*PI,ph)*(1-sm(.47*PI,.5*PI,ph));                 /* the brow juts out over the face */
    return d};
-  const base=(u,ph)=>{const t=ph<=PI/2?0:(ph-PI/2)/(PI/2),au=Math.abs(((u+PI)%(2*PI)+2*PI)%(2*PI)-PI),sgu=Math.sin(u)<0?-1:1;if(t>0&&au<2.4){const w=1-sm(1.5,2.4,au);u=sgu*au*(1-.62*Math.pow(t,1.1)*w)}const hr0=ph<=PI/2?Math.sin(ph):1-.16*Math.pow(t,1.4),hr=hr0*(1-.1*t*Math.max(0,Math.cos(u))),yy=ph<=PI/2?Math.cos(ph):-1.08*Math.sin(t*PI/2),k=R*(1+disp(u,ph));
+  const base=(u,ph)=>{const t=ph<=PI/2?0:(ph-PI/2)/(PI/2),au=Math.abs(((u+PI)%(2*PI)+2*PI)%(2*PI)-PI),sgu=Math.sin(u)<0?-1:1;if(t>0&&au<2.4){const w=1-sm(1.5,2.4,au);u=sgu*au*(1-.62*Math.pow(t,1.1)*w)}const hr0=ph<=PI/2?Math.sin(ph):1-.27*Math.pow(t,1.3),hr=hr0*(1-.1*t*Math.max(0,Math.cos(u))),yy=ph<=PI/2?Math.cos(ph):-1.08*Math.sin(t*PI/2),k=R*(1+disp(u,ph));
    return new T.Vector3(k*hr*Math.sin(u),k*SY*yy,k*SZ*hr*Math.cos(u))};
   const Pn=(u,ph,off)=>{ph=Math.max(ph,.004);const e=1e-3,p=base(u,ph),du=base(u+e,ph).sub(base(u-e,ph)),dp=base(u,ph+e).sub(base(u,ph-e)),n=du.cross(dp).normalize();if(n.dot(p)<0)n.negate();
    return{p:p.addScaledVector(n,off||0),n}};
@@ -87,12 +87,12 @@ const ATH=(()=>{
   G.liner=grid(96,22,(a,b)=>{const u=-PI+2*PI*a;return[u,b*edge(u),LIN]},null,true);
   const rim=grid(120,1,(a,b)=>{const u=-PI+2*PI*a;return[u,edge(u),b?LIN:.004*R]});
   /* vents, the flex panel seam and the ear holes */
-  const tr=[rim,patch(-.55,.55,.15,.168,.006*R,24,1),...both(.53,.57,.15,.43,.006*R,1,10),...both(.64,.98,.3,.338,.006*R,8,1),
-   ...both(2.3,2.72,.17,.23,.006*R,6,2)];
+  const tr=[rim,...both(.66,.96,.305,.33,.006*R,8,1),
+   ...both(PI-.44,PI-.33,.14,.34,.006*R,2,8),...both(1.95,2.25,.4,.425,.006*R,6,1)];
   /* clips where the cage and the strap fasten */
-  const clip=(u,ph,w,h)=>{const q=Pn(u,ph,.004*R),b=new T.BoxGeometry(w*R,h*R,.07*R),o=new T.Object3D();o.position.copy(q.p).add(C);o.lookAt(o.position.clone().add(q.n));
+  const clip=(u,ph,w,h)=>{const q=Pn(u,ph,.004*R),b=new T.BoxGeometry(w*R,h*R,.06*R,1,1,1),o=new T.Object3D();o.position.copy(q.p).add(C);o.lookAt(o.position.clone().add(q.n));
    const up=new T.Vector3(0,1,0).projectOnPlane(q.n).normalize();o.up.copy(up);o.lookAt(o.position.clone().add(q.n));o.updateMatrix();b.applyMatrix4(o.matrix);return b};
-  for(const sg of[-1,1]){tr.push(clip(sg*.97,.53*PI,.16,.24),clip(sg*.93,.8*PI,.13,.16))}
+  for(const sg of[-1,1]){tr.push(clip(sg*.9,.55*PI,.13,.19),clip(sg*.9,.82*PI,.12,.16))}
   G.trim=mergeT(tr);
   /* bumpers: across the brow and low on the back, each with a lip down to the shell */
   const bump=(u0,u1,p0,p1,t,nu)=>grid(nu,4,(a,b)=>[u0+(u1-u0)*a,(b<.75?p0+(p1-p0)*b/.75:p1)*PI,b<.75?t*R:t*R*(1-(b-.75)/.25)]);
@@ -104,22 +104,28 @@ const ATH=(()=>{
   /* team decals on the side plates */
   for(const sg of[-1,1]){const uc=sg*(PI/2+.32),pc=.41*PI,c=base(uc,pc),tu=base(uc+1e-3,pc).sub(base(uc-1e-3,pc)).normalize(),tv=base(uc,pc+1e-3).sub(base(uc,pc-1e-3)).normalize(),h=.4*R;
    G['logo'+sg]=grid(10,10,(a,b)=>{const p=c.clone().addScaledVector(tu,(a*2-1)*h).addScaledVector(tv,(b*2-1)*h),[uu,pp]=toSurf(p);return[uu,pp,.026*R]},(a,b)=>[sg>0?a:a,1-b])}
-  /* the cage: bars run from the clips on each jaw flap round the front of the face */
-  const at=(u,ph)=>Pn(u,ph,.03*R).p;const v=(x,y,z)=>new T.Vector3(x*R,y*R,z*R);
-  const yA=Pn(0,.47*PI,0).p.y/R-.03;
-  const bars=[],tube=(pts,n=22)=>bars.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts),n,.042*R,6,false));
-  const sym=(end,mids)=>{const L=[end(-1),...mids.map(m=>v(-m[0],m[1],m[2]))].concat(mids.slice().reverse().filter(m=>m[0]>0).map(m=>v(m[0],m[1],m[2])),[end(1)]);return L};
-  tube(sym(s_=>at(s_*.66,.47*PI),[[.42,yA,1.27],[0,yA,1.35]]));
-  tube(sym(s_=>at(s_*.97,.53*PI),[[.66,-.29,1.17],[.34,-.32,1.5],[0,-.33,1.57]]),28);
-  tube(sym(s_=>at(s_*.95,.67*PI),[[.62,-.6,1.2],[.32,-.63,1.51],[0,-.64,1.57]]),28);
-  tube(sym(s_=>at(s_*.93,.8*PI),[[.36,-.96,1.13],[.2,-1,1.34],[0,-1.01,1.4]]),28);
-  for(const sg of[-1,1]){tube([v(sg*.16,yA,1.35),v(sg*.16,-.33,1.56),v(sg*.16,-.64,1.56),v(sg*.16,-1,1.41)],16);
-   tube([v(sg*.55,-.3,1.3),v(sg*.55,-.61,1.33),v(sg*.44,-.95,1.22)],12);
-   tube([at(sg*.66,.47*PI),v(sg*.62,-.12,1.2),v(sg*.66,-.29,1.17)],10)}
+  /* the cage: every bar lies on one curved surface in front of the face, welded where they cross,
+     and the bars sweep back to a side bar that runs down the front edge of each cheek guard */
+  const v=(x,y,z)=>new T.Vector3(x*R,y*R,z*R);
+  const yT=Pn(0,.47*PI,0).p.y/R-.035,yB=-1.04;
+  const M=(th,h)=>{const c2=Math.cos(th)**2,y=yT+(yB-yT)*h+.06*Math.pow(1-h,4)*c2-.09*sm(.55,1,h)*c2,zF=1.25+.3*sm(0,.45,h)-.16*sm(.68,1,h),a=1.02-.36*sm(.3,1,h),b=.95;return v(a*Math.sin(th),y,zF-b*(1-Math.cos(th)))};
+  /* the side bar: just off the shell along the cheek guard, found at each bar height */
+  const SU=.88,side=(sg,h)=>{const y=(yT+(yB-yT)*h)*R;let lo=.46*PI,hi=.9*PI;for(let k=0;k<26;k++){const m=(lo+hi)/2;if(Pn(SU,m,0).p.y>y)lo=m;else hi=m}return Pn(sg*SU,(lo+hi)/2,.055*R).p};
+  const H=[0,.4,.66,.9],TH=[.12,.56],bars=[],RB=.04*R;
+  const tube=(pts,n)=>bars.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),n,RB,8,false));
+  for(const h of H){const pts=[side(-1,h)];for(const th of[-1.02,-.72,-.4,-.15,0,.15,.4,.72,1.02])pts.push(M(th,h));pts.push(side(1,h));tube(pts,64)}
+  for(const sg of[-1,1]){const sp=[];for(let k=0;k<=8;k++)sp.push(side(sg,-.06+k*(1.02/8)));tube(sp,40);
+   const vp=k=>{const pts=[];for(let i=0;i<=k.n;i++)pts.push(M(sg*k.th,k.h0+(k.h1-k.h0)*i/k.n));return pts};
+   tube(vp({th:TH[0],h0:0,h1:.9,n:8}),30);tube(vp({th:TH[1],h0:.4,h1:.9,n:6}),24)}
+  /* welds where bars cross */
+  const ball=new T.SphereGeometry(RB*1.18,10,8);const wl=[];
+  for(const sg of[-1,1]){for(const h of H){wl.push(side(sg,h));wl.push(M(sg*TH[0],h));if(h>=.4)wl.push(M(sg*TH[1],h))}}
+  for(const p of wl)bars.push(ball.clone().translate(p.x,p.y,p.z));
   G.mask=mergeT(bars.map(b=>b.translate(0,cy,cz)));
+  const at=(u,ph)=>Pn(u,ph,.03*R).p;
   /* chin cup and four-point strap */
   const cup=new T.SphereGeometry(.2*R,18,10,0,PI*2,0,PI*.5);cup.rotateX(PI/2);cup.scale(1,.8,.7);cup.translate(0,cy-.97*R,cz+.8*R);
-  const st=[cup];for(const sg of[-1,1]){const a0=v(sg*.22,-.96,.78);for(const[u,ph]of[[.93,.8],[.97,.6]])st.push(new T.TubeGeometry(new T.CatmullRomCurve3([a0.clone(),v(sg*.62,-.86+(ph>.7?0:.25),.62),Pn(sg*u,ph*PI,.02*R).p]),10,.03*R,4,false).translate(0,cy,cz).scale(1,1,1))}
+  const st=[cup];for(const sg of[-1,1]){const a0=v(sg*.22,-.96,.78);for(const[u,ph]of[[.9,.8],[.97,.62]])st.push(new T.TubeGeometry(new T.CatmullRomCurve3([a0.clone(),v(sg*.62,-.86+(ph>.7?0:.25),.62),Pn(sg*u,ph*PI,.02*R).p]),10,.03*R,4,false).translate(0,cy,cz).scale(1,1,1))}
   for(let k=1;k<st.length;k++)st[k].translate(0,0,0);
   G.strap=mergeT(st.map((g,k)=>k?g:g));
   /* referees: a plain cap instead */
