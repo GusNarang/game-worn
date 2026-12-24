@@ -34,21 +34,22 @@ const ATH=(()=>{
      rows 0-400 the torso all the way round (front centre at x 256, back centre at x 768, the seam under the right arm),
      rows 400-600 the sleeves (left half, right half; the top of the arm in the middle), rows 600-1000 the pant legs (outer side in the middle),
      and a white strip at the bottom for everything coloured by vertex alone */
-  const PI=Math.PI,UV=[],isT=i=>reg[i]===REG.jer&&!/arm/.test(jName[BK[i]]),isS=i=>reg[i]===REG.jer&&/upper_arm/.test(jName[BK[i]]);
+  const PI=Math.PI,UV=[],GRP=new Uint8Array(nv),isT=i=>reg[i]===REG.jer&&!/arm/.test(jName[BK[i]]),isS=i=>reg[i]===REG.jer&&/upper_arm/.test(jName[BK[i]]);
   let yT=-9,yB=9,zc=0,zn=0,pT=-9,pK=9;for(let i=0;i<nv;i++){const y=pos[i*3+1];if(isT(i)){yT=Math.max(yT,y);yB=Math.min(yB,y);zc+=pos[i*3+2];zn++}if(reg[i]===REG.pan){pT=Math.max(pT,y);pK=Math.min(pK,y)}}zc/=zn;
   const thL=head[jName.indexOf('DEF-thigh.L')],thR=head[jName.indexOf('DEF-thigh.R')];
   const tU=(x,z)=>(((Math.atan2(x,z-zc)+PI/2)/(2*PI))%1+1)%1,pyB=y=>16+Math.max(0,Math.min(1,(yT-y)/(yT-yB)))*384;
   const up=new T.Vector3(),sd=new T.Vector3(),dd=new T.Vector3(),rr=new T.Vector3();
   for(let i=0;i<nv;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],rg=reg[i];let u=.5,py=rg===REG.skin?8:rg===REG.arm||rg===REG.glove?604:1010;
-   if(isT(i)){u=tU(x,z);py=pyB(y)}
+   if(isT(i)){u=tU(x,z);py=pyB(y);GRP[i]=1}
    else if(isS(i)){const bk=BK[i];dd.subVectors(tail[bk],head[bk]).normalize();rr.set(x,y,z).sub(head[bk]);rr.addScaledVector(dd,-rr.dot(dd));up.set(0,1,0).addScaledVector(dd,-dd.y).normalize();sd.crossVectors(dd,up);
-    const th=Math.atan2(rr.dot(sd),rr.dot(up));u=(/\.L/.test(jName[bk])?0:.5)+(((th/(2*PI)+.5)%1+1)%1)*.5;py=400+Math.min(1,TA[i]/.42)*196}
-   else if(reg[i]===REG.pan||reg[i]===REG.belt){const L=Math.abs(x-thL.x)<Math.abs(x-thR.x),c=L?thL:thR,inner=c.x>0?-PI/2:PI/2,th=Math.atan2(x-c.x,z-c.z);u=(L?0:.5)+((((th-inner)/(2*PI))%1+1)%1)*.5;py=reg[i]===REG.belt?612:612+Math.max(0,Math.min(1,(pT-y)/(pT-pK)))*384}
+    const th=Math.atan2(rr.dot(sd),rr.dot(up));u=(/\.L/.test(jName[bk])?0:.5)+(1-(((th/(2*PI)+.5)%1+1)%1))*.5;py=402+Math.max(0,Math.min(1,TA[i]/.42))*194;GRP[i]=u<.5?2:3}
+   else if(reg[i]===REG.pan||reg[i]===REG.belt){const L=Math.abs(x-thL.x)<Math.abs(x-thR.x),c=L?thL:thR,inner=c.x>0?-PI/2:PI/2,th=Math.atan2(x-c.x,z-c.z);u=(L?0:.5)+((((th-inner)/(2*PI))%1+1)%1)*.5;py=reg[i]===REG.belt?612:612+Math.max(0,Math.min(1,(pT-y)/(pT-pK)))*384;GRP[i]=u<.5?4:5}
    UV.push(u,1-py/1024)}
   /* torso triangles that straddle the seam get their own copies of the vertices on the far side, a full turn round */
   const dup=new Map(),cp=(a,k,n)=>{for(let q=0;q<n;q++)a.push(a[k*n+q])};
-  for(let f=0;f<idx.length;f+=3){const t3=[idx[f],idx[f+1],idx[f+2]];if(!t3.every(isT))continue;const us=t3.map(k=>UV[k*2]);if(Math.max(...us)-Math.min(...us)<.5)continue;
-   for(let c=0;c<3;c++){const k=t3[c];if(UV[k*2]>=.5)continue;let nk=dup.get(k);if(nk==null){nk=pos.length/3;cp(pos,k,3);cp(nor,k,3);cp(ji,k,4);cp(wt,k,4);UV.push(UV[k*2]+1,UV[k*2+1]);dup.set(k,nk)}idx[f+c]=nk}}
+  /* each wrapped piece (torso, each sleeve, each pant leg) gets the same treatment within its own strip of the sheet */
+  for(let f=0;f<idx.length;f+=3){const t3=[idx[f],idx[f+1],idx[f+2]],g=GRP[t3[0]];if(!g||GRP[t3[1]]!==g||GRP[t3[2]]!==g)continue;const P_=g===1?1:.5,b0=g===1||g===2||g===4?0:.5,us=t3.map(k=>UV[k*2]);if(Math.max(...us)-Math.min(...us)<P_/2)continue;
+   for(let c=0;c<3;c++){const k=t3[c];if(UV[k*2]>=b0+P_/2)continue;let nk=dup.get(k);if(nk==null){nk=pos.length/3;cp(pos,k,3);cp(nor,k,3);cp(ji,k,4);cp(wt,k,4);UV.push(UV[k*2]+P_,UV[k*2+1]);dup.set(k,nk)}idx[f+c]=nk}}
   const reg2=new Uint8Array(pos.length/3);reg2.set(reg);for(const[k,nk]of dup)reg2[nk]=reg[k];
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ji,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(wt,4));
   g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setIndex(idx);
@@ -183,9 +184,43 @@ const ATH=(()=>{
    /* make faces point outward */const P=padG.attributes.position,I=padG.index.array,A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();A.fromBufferAttribute(P,I[NU*6*4]);B.fromBufferAttribute(P,I[NU*6*4+1]);C.fromBufferAttribute(P,I[NU*6*4+2]);
    const fn=B.sub(A).cross(C.sub(A)),nn=new T.Vector3().fromBufferAttribute(N,I[NU*6*4]);if(fn.dot(nn)<0)for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t}}
   const caps=[padG];for(const s_ of[-1,1]){const c=new T.SphereGeometry(1,22,12,0,PI_*2,0,PI_*.55);c.scale(.08,.055,.11);c.rotateZ(-s_*.32);c.translate(s_*(sw+.008),sy-.004,zc);
-   const P=c.attributes.position,uv=[];for(let k=0;k<P.count;k++){const x=P.getX(k),y=P.getY(k),z=P.getZ(k);uv.push(TR.tU(x,z),1-(16+.96*Math.max(24,Math.min(66,24+(sy+.05-y)*600)))/1024)}c.setAttribute('uv',new T.Float32BufferAttribute(uv,2));caps.push(c)}
+   const P=c.attributes.position,uv=[];for(let k=0;k<P.count;k++){const x=P.getX(k),y=P.getY(k),z=P.getZ(k);uv.push(TR.tU(x,z),1-(16+.96*Math.max(24,Math.min(66,24+(sy+.05-y)*600)))/1024)}c.setAttribute('uv',new T.Float32BufferAttribute(uv,2));/* the shirt itself takes the cap shape (below), so the cap piece is not drawn */c.dispose()}
   G.pads=mergeT(caps);{const U=G.pads.attributes.uv.array;for(let k=0;k<U.length;k+=6){const us=[U[k],U[k+2],U[k+4]];if(Math.max(...us)-Math.min(...us)>.5)for(let q=0;q<3;q++)if(U[k+q*2]<.5)U[k+q*2]+=1}}
   G.pads.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(G.pads.attributes.position.count*3).fill(1),3));
+  /* the jersey drapes over the pads: the shirt is pushed out onto the pad and the shoulder caps, hangs off the pad's lower edge
+     and settles back onto the body below it, then the fold is relaxed so there is no hard line where pad meets shirt */
+  {const BG=Dt.geo,BP=BG.attributes.position,BN=BG.attributes.normal,nb=BP.count,RG=Dt.reg,I=BG.index.array,TB=[];
+   for(let k=0;k<=1440;k++){const th=-PI_+2*PI_*k/1440,xr=sp(Math.sin(th),2/n_),zr=sp(Math.cos(th),2/n_);TB.push([Math.atan2(rx*xr,rz*zr),Math.hypot(rx*xr,rz*zr),th])}TB.sort((a,b)=>a[0]-b[0]);
+   const look=a=>{let lo=0,hi=TB.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(TB[m][0]<a)lo=m;else hi=m}return TB[lo]};
+   const padR=(a,y)=>{const[,rho,th]=look(a),p1=P1(th),c=(y-pcy)/ry;if(c>Math.cos(P0))return null;const yb=pcy+ry*Math.cos(p1);
+    if(y>=yb){const ph=Math.acos(Math.max(-1,Math.min(1,c))),t=(ph-P0)/(p1-P0);return{r:rho*Math.sin(ph)*(1-.13*t*t),w:1}}
+    const D=.025+.1*Math.cos(a)**2,w=1-(yb-y)/D;if(w<=0)return null;return{r:rho*Math.sin(p1)*.87,w:w*w*(3-2*w)}};
+   const CM=[-1,1].map(s_=>({s_,c:new T.Vector3(s_*(sw+.008),sy-.004,zc)})),v=new T.Vector3(),q=new T.Vector3();
+   const NP=new Float32Array(BP.array),mv=new Uint8Array(nb);
+   const push=i=>{v.set(NP[i*3],NP[i*3+1],NP[i*3+2]);let moved=0;const x=v.x,y=v.y,z=v.z,a=Math.atan2(x,z-zc),r=Math.hypot(x,z-zc),P=padR(a,y);
+    if(P){const tr=P.w>=1?Math.max(r,P.r*1.012):r+Math.max(0,P.r*1.012-r)*P.w;if(tr>r+1e-5){const k=tr/r;NP[i*3]=x*k;NP[i*3+2]=zc+(z-zc)*k;moved=1}}
+    for(const{s_,c}of CM){v.set(NP[i*3],NP[i*3+1],NP[i*3+2]);q.copy(v).sub(c).applyAxisAngle(new T.Vector3(0,0,1),s_*.32);q.set(q.x/.08,q.y/.055,q.z/.11);const L=q.length();
+     if(L<1.03&&q.y>-.12*L){q.multiplyScalar(1.03/L);q.set(q.x*.08,q.y*.055,q.z*.11).applyAxisAngle(new T.Vector3(0,0,1),-s_*.32).add(c);NP[i*3]=q.x;NP[i*3+1]=q.y;NP[i*3+2]=q.z;moved=1}}
+    return moved};
+   for(let i=0;i<nb;i++)if(RG[i]===REG.jer)mv[i]=push(i);
+   /* weld coincident vertices, so seams move together and the relax step sees real neighbours */
+   const key=i=>Math.round(BP.array[i*3]*1e4)+','+Math.round(BP.array[i*3+1]*1e4)+','+Math.round(BP.array[i*3+2]*1e4),wid=new Int32Array(nb),WM=new Map();let nw=0;
+   for(let i=0;i<nb;i++){const k=key(i);let w=WM.get(k);if(w==null){w=nw++;WM.set(k,w)}wid[i]=w}
+   const nbr=Array.from({length:nw},()=>new Set());for(let f=0;f<I.length;f+=3)for(let e=0;e<3;e++){const a=wid[I[f+e]],b=wid[I[f+(e+1)%3]];nbr[a].add(b);nbr[b].add(a)}
+   const WP=new Float32Array(nw*3),wj=new Uint8Array(nw),wm=new Uint8Array(nw);for(let i=0;i<nb;i++){const w=wid[i];WP.set(NP.subarray(i*3,i*3+3),w*3);if(RG[i]===REG.jer)wj[w]=1;if(mv[i])wm[w]=1}
+   /* relax the moved shirt and a ring of cloth around it */
+   const band=new Uint8Array(nw);for(let w=0;w<nw;w++)if(wm[w]){band[w]=1;for(const b of nbr[w])if(wj[b])band[b]=1}
+   for(let it=0;it<4;it++){const NW=new Float32Array(WP);for(let w=0;w<nw;w++){if(!band[w]||!wj[w])continue;let sx=0,sy_=0,sz=0,n=0;for(const b of nbr[w]){sx+=WP[b*3];sy_+=WP[b*3+1];sz+=WP[b*3+2];n++}if(!n)continue;
+     NW[w*3]=WP[w*3]*.5+sx/n*.5;NW[w*3+1]=WP[w*3+1]*.5+sy_/n*.5;NW[w*3+2]=WP[w*3+2]*.5+sz/n*.5}WP.set(NW);
+    /* never let the relaxed shirt sink back inside the pads */
+    for(let w=0;w<nw;w++){if(!band[w])continue;const x=WP[w*3],y=WP[w*3+1],z=WP[w*3+2],a=Math.atan2(x,z-zc),r=Math.hypot(x,z-zc),P=padR(a,y);if(P&&P.w>=1&&r<P.r*1.008){const k=P.r*1.008/r;WP[w*3]=x*k;WP[w*3+2]=zc+(z-zc)*k}}}
+   for(let i=0;i<nb;i++)if(band[wid[i]]){BP.array[i*3]=WP[wid[i]*3];BP.array[i*3+1]=WP[wid[i]*3+1];BP.array[i*3+2]=WP[wid[i]*3+2]}BP.needsUpdate=true;
+   /* fresh normals over the reshaped cloth, shared across seams */
+   const FN=new Float32Array(nw*3),A_=new T.Vector3(),B_=new T.Vector3(),C_=new T.Vector3();
+   for(let f=0;f<I.length;f+=3){const a=I[f],b=I[f+1],c=I[f+2];A_.fromBufferAttribute(BP,a);B_.fromBufferAttribute(BP,b).sub(A_);C_.fromBufferAttribute(BP,c).sub(A_);B_.cross(C_);for(const k of[a,b,c]){const w=wid[k];FN[w*3]+=B_.x;FN[w*3+1]+=B_.y;FN[w*3+2]+=B_.z}}
+   const grow=new Uint8Array(nw);for(let w=0;w<nw;w++)if(band[w]){grow[w]=1;for(const b of nbr[w])grow[b]=1}
+   for(let i=0;i<nb;i++){const w=wid[i];if(!grow[w])continue;A_.set(FN[w*3],FN[w*3+1],FN[w*3+2]).normalize();if(!band[w]){B_.fromBufferAttribute(BN,i);A_.add(B_).normalize()}BN.setXYZ(i,A_.x,A_.y,A_.z)}BN.needsUpdate=true;
+   BG.computeBoundingSphere()}
   const nf=new T.PlaneGeometry(.2,.17);nf.translate(0,sy-.17,front+.035);G.numF=nf;const nb=new T.PlaneGeometry(.24,.2);nb.rotateY(Math.PI);nb.translate(0,sy-.13,back-.03);G.numB=nb;
   Dt.G=G;
   /* each kit piece hangs on a bone: its rest matrix in that bone's space */
@@ -357,5 +392,5 @@ const ATH=(()=>{
   else if(Y.back==='init')k.back.material=texMat('B|i'+L+fg+ol,x=>{x.font='italic 900 150px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(L||'?',128,136);x.fillStyle=fg;x.fillText(L||'?',128,136)});
   const U_=uniform(o);p.mesh.material=U_;k.pads.material=U_;
   const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=false;if(nm_)k.numF.material=k.numB.material=nm_}
- return{load,make,dress,drive,get ready(){return !!D},clip:n=>D&&D.clips[n],ORDER}})();
+ return{load,make,dress,drive,get ready(){return !!D},get D(){return D},clip:n=>D&&D.clips[n],ORDER}})();
 window.ATH=ATH;

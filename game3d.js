@@ -90,7 +90,10 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
     Every joint has a target and eases toward it. Feet: the stride length is matched to speed so cleats don't skate.
     Hands: a two-bone reach puts the hands where they belong (on a blocker's chest, around a ball carrier, on the ball). */
  const J0={al:0,ar:0,roll:0,hl:0,hr:0,kl:-.05,kr:-.05,pl:.04,pr:.04,sl:.08,sr:.08,xl:.12,xr:.12,el:.25,er:.25,lean:-.04,tw:0,hy:0,hdz:0,hdy:0};
- const STN={three:{lean:-1.05,hl:1.3,kl:-1.95,hr:.8,kr:-1.35,sl:.55,el:.9,sr:1.2,er:.05,xr:.05,hdz:.9},
+ /* linemen: a real three-point (flat back, right foot back, right hand on the turf, left forearm across the thigh, eyes up)
+    and, for the interior defensive linemen, a four-point with both hands down */
+ const STN={three:{lean:-1.42,hl:1.25,kl:-1.85,hr:.82,kr:-1.95,pl:.1,pr:.06,sl:.3,el:1.45,xl:.05,hdz:.66},
+  four:{lean:-1.46,hl:1.2,kl:-1.9,hr:1.2,kr:-1.9,pl:.16,pr:.16,hdz:.7},
   two:{lean:-.3,hl:.45,kl:-.6,hr:.05,kr:-.45,sl:.3,el:1.0,sr:.3,er:1.0,hdz:.2},
   qb:{lean:-.22,hl:.32,kl:-.45,hr:.32,kr:-.45,pl:.12,pr:.12,sl:.42,el:1.55,sr:.42,er:1.55,xl:-.36,xr:-.36,hdz:.15},
   rb:{lean:-.62,hl:.75,kl:-.95,hr:.75,kr:-.95,pl:.1,pr:.1,sl:.6,el:.2,sr:.6,er:.2,hdz:.55},
@@ -99,7 +102,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   pp:{lean:-.22,hl:.6,kl:-1.0,hr:.6,kr:-1.0,pl:.2,pr:.2,hdz:.25},
   ready:{lean:-.42,hl:.62,kl:-.9,hr:.62,kr:-.9,pl:.16,pr:.16,hdz:.3}};
  const KNEES={lean:-.72,hl:.72,kl:-.85,hr:.72,kr:-.85,pl:.12,pr:.12,sl:.55,el:.12,sr:.55,er:.12,xl:.05,xr:.05,hdz:.55};
- const stanceOf=(q,O)=>q.role==='OL'||q.role==='DL'?'three':q.role==='QB'?'qb':q.role==='RB'?'rb':q.role==='LB'?'lb':!O?'db':'two';
+ const stanceOf=(q,O)=>q.role==='OL'?'three':q.role==='DL'?(Math.abs(q.x)<1.2?'four':'three'):q.role==='QB'?'qb':q.role==='RB'?'rb':q.role==='LB'?'lb':!O?'db':'two';
  const legH=(h,k)=>.48*Math.cos(h)+.44*Math.cos(h+k)+.07;
  /* gaits: run (stride grows with speed), back (backpedal / drop), shuffle (side step, feet never cross), chop (short choppy drive steps) */
  /* footwork poses for one point in the stride cycle: run, backpedal, side shuffle, choppy drive steps */
@@ -124,6 +127,8 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
  function spr(o,v,k,tgt,st,dt){if(o[k]===undefined){o[k]=tgt;v[k]=0;return}if(!dt)return;const om=2/st,x=om*dt,ex=1/(1+x+.48*x*x+.235*x*x*x),ch=o[k]-tgt,tmp=((v[k]||0)+om*ch)*dt;v[k]=((v[k]||0)-om*tmp)*ex;o[k]=tgt+(ch+tmp)*ex}
  /* two-bone reach: angles that put the hand on point P (in the torso's frame) */
  const AU=.36,AF=.33;let CURJ=null;
+ function plant(t,both){const lh=Math.max(legH(t.hl,t.kl),legH(t.hr,t.kr)),a=-t.lean,c=Math.cos(a),s_=Math.sin(a),sx=-.53*Math.sin(t.lean);
+  for(const side of both?[0,1]:[1]){const gx=sx+.07,gy=-lh+.05-.06,gz=(side?.37:-.37)*.72;reach(side,{x:gx*c-gy*s_,y:gx*s_+gy*c,z:gz},t)}}
  function reach(side,P,t,w=1){const sz=side?.37:-.37,dx=P.x,dy=P.y-.53,dz=P.z-sz,rho=Math.hypot(dy,dz)||1e-4;let L=Math.max(.08,Math.min(AU+AF-.005,Math.hypot(dx,dy,dz)));
   let x=Math.atan2(-dz,-dy),be=Math.atan2(dx,rho);const x2=Math.atan2(dz,dy),be2=Math.atan2(dx,-rho);
   const ga=Math.acos(Math.max(-1,Math.min(1,(AU*AU+AF*AF-L*L)/(2*AU*AF)))),de=Math.acos(Math.max(-1,Math.min(1,(AU*AU+L*L-AF*AF)/(2*AU*L)))),K=side?'r':'l';
@@ -258,7 +263,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
      else if(q.role==='CB'||q.role==='S'){t.kl+=Math.sin(now/140+i)*.08;t.kr+=Math.sin(now/140+i)*.08;t.hdy=Math.sin(st*.6+i)*.4}
      else if(isO&&q.role==='WR'){if(cy>2&&cy<3.2)t.hdy=Math.sign(q.x||1)*1.0}
      else if(q.role==='RB'){t.hdy=Math.sin(st*.9)*.5}
-     t.lean+=Math.sin(now/700+i)*.02}
+     t.lean+=Math.sin(now/700+i)*.02;const sn=stanceOf(q,isO);if(sn==='three'||sn==='four')plant(t,sn==='four')}
     else if(eng)gait(t,u,Math.max(.8,sp),dt,'chop');
     else if(sp>.12)gaitMix(t,u,sp,dt,vF,vS)
     else if(live)Object.assign(t,STN[isO&&q.role==='OL'?'pp':isQB?'qb':'ready']);
