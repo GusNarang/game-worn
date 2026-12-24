@@ -122,7 +122,7 @@ function vgInst(geo,mat,list,cast){if(!list.length)return null;const m=new THREE
  m.castShadow=!!cast;m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;return m}
 function vgMerge(parts){const pos=[],nor=[];for(const[g,x,y,z]of parts){const q=g.index?g.toNonIndexed():g;q.translate(x,y,z);pos.push(...q.attributes.position.array);nor.push(...q.attributes.normal.array)}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));m.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return m}
 function vgBoxUV(w,h,d,tw,th){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*dims[f][0]/tw,uv.getY(i)*dims[f][1]/th)}return g}
-function vgDispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();const ms=n.material?(Array.isArray(n.material)?n.material:[n.material]):[];for(const m of ms){for(const k of['map','emissiveMap','alphaMap','roughnessMap','normalMap'])if(m[k]&&m[k]!==VG.glow)m[k].dispose();m.dispose()}})}
+function vgDispose(o){o.userData.dead=1;o.traverse(n=>{if(n.geometry)n.geometry.dispose();const ms=n.material?(Array.isArray(n.material)?n.material:[n.material]):[];for(const m of ms){for(const k of['map','emissiveMap','alphaMap','roughnessMap','normalMap'])if(m[k]&&m[k]!==VG.glow)m[k].dispose();m.dispose()}})}
 const VGTOD={day:{top:'#3b73c4',hor:'#d3e1ef',bot:'#9aa69a',sun:[.5,.55,.62],sunC:'#fff1d6',n:0},dusk:{top:'#2c4581',hor:'#f3a46b',bot:'#5a4a40',sun:[-.8,.17,-.52],sunC:'#ffb46e',n:0},night:{top:'#03050b',hor:'#1d2742',bot:'#07090e',sun:[-.3,.7,-.5],sunC:'#8a9cc8',n:1}};
 const vgSkyMat=(tod)=>{const k=VGTOD[tod]||VGTOD.night;return new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(k.top)},hor:{value:new THREE.Color(k.hor)},bot:{value:new THREE.Color(k.bot)},sunD:{value:new THREE.Vector3(...k.sun)},sunC:{value:new THREE.Color(k.sunC)},night:{value:k.n},dusk:{value:tod==='dusk'?1:0},time:{value:0}},
  vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
@@ -604,10 +604,10 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
  const P_=vgPlayerParts(),mk=(geo,cols,rough,metal)=>{const m=new T.InstancedMesh(geo,M({color:0xffffff,vertexColors:true,roughness:rough,metalness:metal||0}),n);const c=new T.Color();for(let i=0;i<n;i++){c.set(cols[i]);m.setColorAt(i,c)}m.castShadow=true;m.receiveShadow=true;m.instanceColor.needsUpdate=true;scn.add(m);return m};
  const jer=L.map(q=>q.c),pan=G.map(q=>q.c),hlc=H.map(q=>q.c);
  const MS={torso:mk(P_.torso,jer,.75),pel:mk(P_.pel,pan,.7),legL:mk(P_.leg,pan,.7),legR:mk(P_.leg,pan,.7),armL:mk(P_.arm,jer,.75),armR:mk(P_.arm,jer,.75),helm:mk(P_.helm,hlc,.22,.35),head:mk(P_.head,skin,.6,.2)};
- const st=L.map((q,i)=>({sw:(r()-.5)*.5,ar:(r()-.5)*.3,hip:false,ph:r()*6}));
+ const AST=L.map(()=>({x:0,z:0,ry:0,run:0,cr:0})),REP=[],ZM=new T.Matrix4().makeScale(0,0,0),st=L.map((q,i)=>({sw:(r()-.5)*.5,ar:(r()-.5)*.3,hip:false,ph:r()*6}));
  const o3=new T.Object3D(),m0=new T.Matrix4(),mb=new T.Matrix4(),mt=new T.Matrix4(),mr=new T.Matrix4(),mo=new T.Matrix4();
  /* x,z on the field, facing ry; run: 0 standing to 1 sprinting, ph: stride phase; crouch: 0 upright to 1 in a three-point stance */
- const pose=(i,x,z,ry,run,ph,crouch,bob)=>{const s0=st[i],drop=crouch*.3,pitch=crouch*.75+run*.22,hip=.98;
+ const pose=(i,x,z,ry,run,ph,crouch,bob)=>{const A_=AST[i];A_.x=x;A_.z=z;A_.ry=ry;A_.run=run;A_.cr=crouch;if(REP[i]){for(const k in MS)MS[k].setMatrixAt(i,ZM);return}const s0=st[i],drop=crouch*.3,pitch=crouch*.75+run*.22,hip=.98;
   o3.position.set(x,bob||0,z);o3.rotation.set(0,ry,0);o3.scale.set(1,1,1);o3.updateMatrix();m0.copy(o3.matrix);
   mb.copy(m0).multiply(mt.makeTranslation(0,hip-drop,0)).multiply(mr.makeRotationZ(-pitch)).multiply(mo.makeTranslation(0,-hip,0));
   MS.torso.setMatrixAt(i,mb);MS.helm.setMatrixAt(i,mb);MS.head.setMatrixAt(i,mb);
@@ -632,6 +632,20 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
    if(p<.5){const q=pos(5,p);ball.position.set(q[0]+.4,1.25,q[1])}else if(p<.85){const k=(p-.5)/.35,a=pos(5,.5),w=pos(9,.85);ball.position.set(a[0]+(w[0]-a[0])*k,1.6+Math.sin(k*Math.PI)*9,a[1]+(w[1]-a[1])*k)}else{const w=pos(9,p);ball.position.set(w[0]+.3,1.2,w[1])}})}
  /* sideline players shift their weight now and then */
  if(!calmMotion()){const side=[];for(let i=NPp;i<n;i++)side.push(i);let fc=0;ticks.push(now=>{if(++fc%3)return;const t2=now/1000;for(const i of side){const q=L[i],k=Math.sin(t2*.6+st[i].ph);pose(i,q.x,q.z,q.ry+Math.sin(t2*.3+st[i].ph)*.35,0,0,0,0);}upd()})}
+ /* real bodies: a rigged athlete in full kit for the players on the field and the nearest ones on each sideline */
+ if(window.ATH)ATH.load().then(()=>{if(scn.userData.dead)return;const pick=[];for(let i=0;i<NPp;i++)pick.push(i);const cap=VG.mob?6:16;
+  for(const sg of[-1,1]){const sd=[];for(let i=NPp;i<n;i++)if(Math.sign(L[i].z)===sg)sd.push(i);sd.sort((a,b)=>Math.abs(L[a].x)-Math.abs(L[b].x));pick.push(...sd.slice(0,cap))}
+  const lum=h=>{const c=new T.Color(h);return .3*c.r+.59*c.g+.11*c.b},isRef=i=>L[i].c==='#222',AT=[];
+  for(const i of pick){const hm=L[i].c===home,ref=isRef(i),q=r();const look=ref?{jer:'#1c1c1e',pan:'#f2f2f0',sock:'#111111',skin:skin[i],cleat:'#111111',glove:skin[i],arm:skin[i],helm:'#141414',mask:'#141414'}:
+    {jer:hm?home:'#f2f2f0',pan:hm?'#e9e9e6':'#b9bec6',sock:hm?home:'#f2f2f0',skin:skin[i],cleat:q<.35?'#f4f4f4':'#141414',glove:hm?'#f4f4f4':home,arm:q<.4?'#141518':skin[i],helm:hm?hel:ahel,mask:hm?(lum(home)>.5?'#1b1b1d':'#c9cdd2'):home,stripe:hm?home:'#1b1b1d',letter:String(t.name||'?')[0].toUpperCase(),num:String(1+Math.floor(r()*98)),numC:hm?(lum(home)>.6?'#111111':'#ffffff'):home,numOut:'rgba(0,0,0,.3)'};
+   let p;try{p=ATH.make(look)}catch(e){console.warn('athlete',e);return}if(ref){p.kit.mask.visible=p.kit.stripe.visible=p.kit.logoL.visible=p.kit.logoR.visible=false;p.kit.shell.scale.set(1,.55,1)}
+   if(i>=NPp){p.mesh.castShadow=p.kit.shell.castShadow=p.kit.pads.castShadow=false}const mx=new T.AnimationMixer(p.root);scn.add(p.obj);REP[i]=1;for(const k in MS)MS[k].setMatrixAt(i,ZM);AT.push({i,p,mx,cur:'',act:null,off:r()*4})}
+  upd();const isLn=i=>i<NPp&&isLine(i);let lt=0,fr=0;
+  ticks.push(now=>{const dt=Math.min(.1,Math.max(0,(now-(lt||now))/1000));lt=now;fr++;
+   for(const a of AT){if(a.i>=NPp&&(fr+a.i)%2){a.skip=(a.skip||0)+dt;continue}const d2=dt+(a.skip||0);a.skip=0;const A_=AST[a.i];a.p.obj.position.set(A_.x,0,A_.z);a.p.obj.rotation.y=A_.ry;
+    const want=A_.cr>.6?'Crouch_Idle_Loop':isLn(a.i)&&A_.cr>.3?'Push_Loop':A_.run>.55?'Sprint_Loop':A_.run>.1?'Jog_Fwd_Loop':a.i>=NPp&&(a.i%3===0)?'Idle_Talking_Loop':'Idle_Loop';
+    if(want!==a.cur){const c=ATH.clip(want);if(c){const nx=a.mx.clipAction(c);nx.reset();nx.time=a.cur?0:a.off%c.duration;nx.play();if(a.act)a.act.crossFadeTo(nx,.25,false);a.act=nx;a.cur=want}}
+    if(a.act)a.act.timeScale=want==='Sprint_Loop'?.85+A_.run*.25:1;a.mx.update(d2)}})}).catch(e=>console.warn('athletes',e));
  for(const z of[-29.6,29.6]){const b=new T.Mesh(new T.BoxGeometry(34,.45,.8),M({color:0x2b2d33}));b.position.set(0,.35,z);b.castShadow=true;scn.add(b)}}
 
 /* a high school stadium: track, bleachers, press box, light poles, scoreboard, the school */

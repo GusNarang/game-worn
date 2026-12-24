@@ -1,0 +1,5 @@
+art/athlete.glb
+----------------
+Body, skeleton and motion clips: "Universal Animation Library" mannequin by Quaternius (https://quaternius.com).
+License: CC0 1.0 Universal (Public Domain Dedication) https://creativecommons.org/publicdomain/zero/1.0/
+Trimmed to the mesh, skin and seven clips for this game.

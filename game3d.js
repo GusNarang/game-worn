@@ -74,7 +74,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   const hd=new T.Group();hd.position.y=.88;up.add(hd);P.h.push(mk(G_.helm,hd,0,0,0));P.mask.push(mk(G_.mask,hd,0,0,0,false));P.face.push(mk(G_.face,hd,0,0,0,false));P.st.push(mk(G_.hstripe,hd,0,0,0,false));P.logo.push(mk(G_.logoR,hd,0,0,0,false),mk(G_.logoL,hd,0,0,0,false));P.vis.push(mk(G_.visor,hd,0,0,0,false));P.st.push(mk(G_.collar,up,0,0,0,false));
   const roll=mk(G_.roll,up,0,0,0,false),belt=mk(G_.belt,hips,0,0,0,false),towel=mk(G_.towel,hips,.168,.085,.07,false);towel.rotation.z=-.12;P.xt={roll,belt,towel};
   for(const s of[1,-1]){const n=mk(G_.num,up,s*.198,.3,0,false);n.rotation.y=s>0?Math.PI/2:-Math.PI/2;P.num.push(n)}
-  g.userData={tilt,j:{},F:0,fv:0,down:0,fdir:0,tuck:-1,hips,up,hd,legs,arms,parts:P,ph:Math.random()*6,px:null,pz:null,ry:0,bl:null};return g}
+  g.userData={tilt,j:{},F:0,fv:0,down:0,fdir:0,tuck:-1,hips,up,hd,legs,arms,parts:P,ph:Math.random()*6,px:null,pz:null,ry:0,bl:null};if(window.ATH){if(ATH.ready)athOn(g);else if(!window._athL){window._athL=1;ATH.load().then(()=>figs.forEach(athOn),()=>{window._athL=0})}}return g}
  const BUILD={OL:[1.12,1,1.2],DL:[1.1,1.01,1.16],TE:[1.05,1.03,1.08],LB:[1.04,1.01,1.07],QB:[1,1.03,1],RB:[1.04,.96,1.05],WR:[.94,1.03,.93],CB:[.94,1,.93],S:[.97,1.01,.97]};
  function dress(f,tm,home,num,skin,role){const u=f.userData,M=mats(tm,home),P=u.parts;for(const k of['j','p','sock','shoe','h','st','mask','glove'])P[k].forEach(m=>m.material=M[k]);
   SKM=SKM||SKIN.map(c=>new (T_().MeshStandardMaterial)({color:c,roughness:.55}));P.skin.forEach(m=>m.material=SKM[skin%SKIN.length]);P.face.forEach(m=>m.material=SKM[Math.min(4,skin%SKIN.length+1)]);P.num.forEach(m=>m.material=numMat(num,M.num,M.numE));
@@ -82,7 +82,9 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   const h=pgH(num+role+tm.p),as=h%7,sk=SKM[skin%SKIN.length],skill=['QB','RB','WR','TE','CB','S'].includes(role),big=['OL','DL','LB'].includes(role);
   P.arm.forEach((m,k)=>m.material=as===2||as===3&&k<2?M.sl:as===4?M.st:as===5&&k%2?M.sl:sk);P.wr.forEach((m,k)=>{m.visible=as===6||skill&&(h>>4)%3===0;m.material=(h>>6)%2?M.wt:M.st});
   P.logo.forEach(m=>m.material=logoMat(tm));P.vis.forEach(m=>{m.visible=(h>>3)%10<3;m.material=M.vis});const X=P.xt;X.belt.material=M.belt;X.towel.material=M.wt;X.towel.visible=skill&&(h>>7)%2===0;X.roll.material=M.st;X.roll.visible=big&&(h>>5)%3===0;
-  const b=BUILD[role]||[1,1,1],v=1+((pgH(num+role)%7)-3)*.01;f.scale.set(b[0]*v,b[1]*(2-v),b[2]*v)}
+  const b=BUILD[role]||[1,1,1],v=1+((pgH(num+role)%7)-3)*.01;f.scale.set(b[0]*v,b[1]*(2-v),b[2]*v);
+  if(u.ath){const hx=m=>'#'+m.color.getHexString(),sl=as===2||as===3||as===5;ATH.dress(u.ath,{jer:hx(M.j),pan:hx(M.p),sock:hx(M.sock),skin:SKIN[skin%SKIN.length],cleat:hx(M.shoe),glove:hx(M.glove),arm:sl?'#141518':as===4?hx(M.st):SKIN[skin%SKIN.length],
+   helm:hx(M.h),mask:hx(M.mask),stripe:hx(M.st),letter:String(tm.ab||tm.abbr||tm.name||'?')[0].toUpperCase(),num,numC:M.num,numOut:M.numE});athHide(f)}}
  const numFor=(q,i)=>{if(q===ctx.me)return String(S.num);if(q.mt&&q.mt.num)return String(q.mt.num);const h=pgH(q.role+i+ctx.o.def),r={OL:[50,79],QB:[3,17],RB:[20,34],WR:[80,89],TE:[81,88],DL:[90,99],LB:[40,58],CB:[20,39],S:[21,45]}[q.role]||[1,99];return String(r[0]+h%(r[1]-r[0]+1))};
  /* ---------- players: movement ----------
     Every joint has a target and eases toward it. Feet: the stride length is matched to speed so cleats don't skate.
@@ -139,6 +141,18 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
  function applyArms(f,t,dt,rate){const u=f.userData,j=u.j,A=u.arms;const jv=u.jv||(u.jv={}),st=1.9/rate;for(const k of['sl','sr','xl','xr','el','er'])spr(j,jv,k,t[k]??J0[k],st,dt);
   A[0].sh.rotation.set(j.xl,0,j.sl);A[1].sh.rotation.set(-j.xr,0,j.sr);A[0].el.rotation.z=j.el;A[1].el.rotation.z=j.er}
  function apply(f,t,dt,rate=16){if(!V3){const T=T_();V3=new T.Vector3();V4=new T.Vector3()}applyBody(f,t,dt,rate);applyArms(f,t,dt,rate)}
+ /* ---------- the real body: a skinned human posed from this figure's joints ---------- */
+ function athOn(f){const u=f.userData;if(u.ath||!window.ATH||!ATH.ready)return;try{const p=ATH.make({jer:'#888888',pan:'#dddddd',sock:'#333333',skin:SKIN[1],cleat:'#111111',glove:'#eeeeee',helm:'#888888',mask:'#cccccc'});f.add(p.obj);u.ath=p;athHide(f);u.dk=null}catch(e){console.warn('athlete',e)}}
+ function athHide(f){f.userData.tilt.traverse(o=>{if(o.isMesh)o.visible=false})}
+ const AQ={};let AV=null;
+ function athDrive(f){const u=f.userData,p=u.ath;if(!p)return;const T=T_();if(!AV){AV=new T.Vector3();for(const n of ATH.ORDER)AQ[n]=new T.Quaternion()}
+  const t=u.tilt.quaternion,hips=AQ['DEF-hips'].copy(t).multiply(u.hips.quaternion),up=AQ['DEF-spine.003'].copy(hips).multiply(u.up.quaternion);
+  AQ['DEF-spine.001'].copy(hips).slerp(up,.35);AQ['DEF-spine.002'].copy(hips).slerp(up,.7);const hd=AQ['DEF-head'].copy(up).multiply(u.hd.quaternion);AQ['DEF-neck'].copy(up).slerp(hd,.5);
+  AQ['DEF-shoulder.L'].copy(up);AQ['DEF-shoulder.R'].copy(up);
+  for(const[k,s]of[[0,'L'],[1,'R']]){const a=u.arms[k],l=u.legs[k],ua=AQ['DEF-upper_arm.'+s].copy(up).multiply(a.sh.quaternion),fa=AQ['DEF-forearm.'+s].copy(ua).multiply(a.el.quaternion);AQ['DEF-hand.'+s].copy(fa);
+   const th=AQ['DEF-thigh.'+s].copy(hips).multiply(l.hp.quaternion),sh=AQ['DEF-shin.'+s].copy(th).multiply(l.kn.quaternion);AQ['DEF-foot.'+s].copy(sh).multiply(l.an.quaternion)}
+  AV.copy(u.hips.position).applyQuaternion(t).add(u.tilt.position);ATH.drive(p,AQ,AV)}
+ function hand(f,k,v){const u=f.userData;if(u.ath){athDrive(f);const b=u.ath.bones[k?'DEF-hand.R':'DEF-hand.L'];b.updateWorldMatrix(true,false);return b.localToWorld(v.set(0,.06,0))}return u.parts.glove[k].getWorldPosition(v)}
  /* a world point in this player's torso frame, for the reach */
  const inUp=(f,x,y,z)=>{f.userData.up.updateWorldMatrix(true,false);return f.userData.up.worldToLocal(V4.set(x,y,z))};
  const turn=(u,to,k,dt)=>{if(!dt)return;let d=to-u.ry;d=Math.atan2(Math.sin(d),Math.cos(d));const st=1.7/k,om=2/st,x=om*dt,ex=1/(1+x+.48*x*x+.235*x*x*x),v0=u.ryv||0,tmp=(v0-om*d)*dt;u.ryv=(v0-om*tmp)*ex;const r=d+(-d+tmp)*ex;u.ry+=r;u.yr=damp(u.yr||0,r/dt,12,dt)};
@@ -156,7 +170,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
  /* the part of the screen that isn't covered by the score bug or the controls: the camera aims into that window */
  function frameCam(w,h,base){const b=host.getBoundingClientRect(),a=host.querySelector('.arena'),d=host.querySelector('.dock');let top=0,bot=h;if(a)top=a.getBoundingClientRect().top-b.top;if(d){const r=d.getBoundingClientRect();if(r.height)bot=r.top-b.top+Math.min(60,r.height*.25)}
   const vis=Math.max(120,bot-top),vc=(top+bot)/2;cam.aspect=w/h;cam.fov=2*Math.atan(Math.tan(base*Math.PI/360)*h/vis)*180/Math.PI;cam.setViewOffset(w,h,0,h/2-vc,w,h);cam.updateProjectionMatrix()}
- function draw(now,dt){W.tick(now,dt*1000);if(PP)PP.render(W.scene,cam,W.post);else R.render(W.scene,cam)}
+ function draw(now,dt){for(const f of figs)if(f.visible&&f.userData.ath)athDrive(f);W.tick(now,dt*1000);if(PP)PP.render(W.scene,cam,W.post);else R.render(W.scene,cam)}
  /* between snaps: the players stand around, the camera drifts slowly over the field */
  function idle(now){raf=0;if(!R||!host||!R.domElement.isConnected){host=null;return}raf=requestAnimationFrame(idle);if(document.hidden||now-liveAt<700)return;if(VG.fans&&now-liveAt>2500)VG.fans.hype(.3);const dt=Math.max(0,Math.min(.05,(now-(last||now))/1000));last=now;
   const [w,h]=size(),port=h>w*1.05;frameCam(w,h,port?52:42);const t=now/1000,t0x=now/900,lx=ctx?ctx.losX:50,a=(calmMotion()?0:Math.sin(t*.06)*.55)-.35,dist=port?34:30;
@@ -319,8 +333,8 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
     if(k<1&&qf){qf.userData.parts.glove[1].getWorldPosition(V3);ball.position.lerp(V3,1-ease(k))}ball.rotation.set(now/40,Math.atan2(-(B.x-B.x0)*ZS,B.d-B.d0),(.5-bq)*.7,'YZX');ctx.land=[losX+B.d,B.x*ZS]}
    else if(sim.over&&ctx.endType==='inc'&&ctx.land){const t=(now-ctx.endT)/1000;ball.position.set(ctx.land[0]+Math.min(t,.6)*1.2,.16+Math.abs(Math.sin(t*9))*Math.exp(-t*4)*.5,ctx.land[1]);ball.rotation.set(t*6,0,1.2)}
    else{const c=sim.car||(sim.live?sim.qb:null)||(sim.over&&!['inc','int'].includes(ctx.endType)?ctx.lc:null);const f=c&&figs[sim.A.indexOf(c)];
-    if(f&&!(sim.live&&ctx.snapT&&now-ctx.snapT<230&&c===sim.qb)){f.updateMatrixWorld(true);const u=f.userData,G_=u.parts.glove;if(u.tuck>=0)G_[u.tuck].getWorldPosition(ball.position);else{G_[0].getWorldPosition(ball.position);G_[1].getWorldPosition(V3);ball.position.add(V3).multiplyScalar(.5)}ball.rotation.set(0,u.ry,.5)}
-    else if(sim.live&&ctx.snapT&&qf){const k=ease(Math.min(1,(now-ctx.snapT)/230));qf.userData.parts.glove[0].getWorldPosition(V3);ball.position.set(losX+.05,.25,0).lerp(V3,k);ball.rotation.set(now/30,0,0)}
+    if(f&&!(sim.live&&ctx.snapT&&now-ctx.snapT<230&&c===sim.qb)){f.updateMatrixWorld(true);const u=f.userData,G_=u.parts.glove;if(u.tuck>=0)hand(f,u.tuck,ball.position);else{hand(f,0,ball.position);hand(f,1,V3);ball.position.add(V3).multiplyScalar(.5)}ball.rotation.set(0,u.ry,.5)}
+    else if(sim.live&&ctx.snapT&&qf){const k=ease(Math.min(1,(now-ctx.snapT)/230));hand(qf,0,V3);ball.position.set(losX+.05,.25,0).lerp(V3,k);ball.rotation.set(now/30,0,0)}
     else{ball.position.set(losX+.05,.16,0);ball.rotation.set(0,0,0)}}
    const me=sim.u;ring.visible=!!me;if(me){{const mf=figs[sim.A.indexOf(me)];ring.position.set(mf?mf.position.x:losX+me.d,.11,mf?mf.position.z:me.x*ZS)};ring.material.opacity=.75+Math.sin(now/260)*.2}const car=sim.car&&sim.live&&sim.car!==me?sim.car:null;cring.visible=!!car;if(car)cring.position.set(losX+car.d,.11,car.x*ZS);
    /* broadcast camera: eases in from wherever it was, follows the ball, and pushes in when the play is over */
