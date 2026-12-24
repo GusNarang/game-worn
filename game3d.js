@@ -76,7 +76,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   for(const s of[1,-1]){const n=mk(G_.num,up,s*.198,.3,0,false);n.rotation.y=s>0?Math.PI/2:-Math.PI/2;P.num.push(n)}
   g.userData={tilt,j:{},F:0,fv:0,down:0,fdir:0,tuck:-1,hips,up,hd,legs,arms,parts:P,ph:Math.random()*6,px:null,pz:null,ry:0,bl:null};if(window.ATH){if(ATH.ready)athOn(g);else if(!window._athL){window._athL=1;ATH.load().then(()=>figs.forEach(athOn),()=>{window._athL=0})}}return g}
  const BUILD={OL:[1.12,1,1.2],DL:[1.1,1.01,1.16],TE:[1.05,1.03,1.08],LB:[1.04,1.01,1.07],QB:[1,1.03,1],RB:[1.04,.96,1.05],WR:[.94,1.03,.93],CB:[.94,1,.93],S:[.97,1.01,.97]};
- function dress(f,tm,home,num,skin,role){const u=f.userData,M=mats(tm,home),P=u.parts;for(const k of['j','p','sock','shoe','h','st','mask','glove'])P[k].forEach(m=>m.material=M[k]);
+ function dress(f,tm,home,num,skin,role,pnm){const u=f.userData,M=mats(tm,home),P=u.parts;for(const k of['j','p','sock','shoe','h','st','mask','glove'])P[k].forEach(m=>m.material=M[k]);
   SKM=SKM||SKIN.map(c=>new (T_().MeshStandardMaterial)({color:c,roughness:.55}));P.skin.forEach(m=>m.material=SKM[skin%SKIN.length]);P.face.forEach(m=>m.material=SKM[Math.min(4,skin%SKIN.length+1)]);P.num.forEach(m=>m.material=numMat(num,M.num,M.numE));
   /* every player wears it a little differently: sleeves, bands, a visor, a towel, a neck roll */
   const h=pgH(num+role+tm.p),as=h%7,sk=SKM[skin%SKIN.length],skill=['QB','RB','WR','TE','CB','S'].includes(role),big=['OL','DL','LB'].includes(role);
@@ -84,7 +84,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   P.logo.forEach(m=>m.material=logoMat(tm));P.vis.forEach(m=>{m.visible=(h>>3)%10<3;m.material=M.vis});const X=P.xt;X.belt.material=M.belt;X.towel.material=M.wt;X.towel.visible=skill&&(h>>7)%2===0;X.roll.material=M.st;X.roll.visible=big&&(h>>5)%3===0;
   const b=BUILD[role]||[1,1,1],v=1+((pgH(num+role)%7)-3)*.01;f.scale.set(b[0]*v,b[1]*(2-v),b[2]*v);
   if(u.ath){const hx=m=>'#'+m.color.getHexString(),sl=as===2||as===3||as===5;ATH.dress(u.ath,{jer:hx(M.j),pan:hx(M.p),sock:hx(M.sock),skin:SKIN[skin%SKIN.length],cleat:hx(M.shoe),glove:hx(M.glove),arm:sl?'#141518':as===4?hx(M.st):SKIN[skin%SKIN.length],
-   helm:hx(M.h),mask:hx(M.mask),stripe:hx(M.st),letter:String(tm.ab||tm.abbr||tm.name||'?')[0].toUpperCase(),abbr:String(tm.ab||tm.abbr||String(tm.name||'').split(/\s+/).map(w=>w[0]).join('')).replace(/[^A-Za-z]/g,'').slice(0,2),team:tm.name||tm.ab||'',tp:tm.p,ts:tm.s,num,numC:M.num,numOut:M.numE});athHide(f)}}
+   helm:hx(M.h),mask:hx(M.mask),stripe:hx(M.st),letter:String(tm.ab||tm.abbr||tm.name||'?')[0].toUpperCase(),abbr:String(tm.ab||tm.abbr||String(tm.name||'').split(/\s+/).map(w=>w[0]).join('')).replace(/[^A-Za-z]/g,'').slice(0,2),team:tm.name||tm.ab||'',tp:tm.p,ts:tm.s,name:pnm?String(pnm).trim().split(/\s+/).pop():'',num,numC:M.num,numOut:M.numE});athHide(f)}}
  const numFor=(q,i)=>{if(q===ctx.me)return String(S.num);if(q.mt&&q.mt.num)return String(q.mt.num);const h=pgH(q.role+i+ctx.o.def),r={OL:[50,79],QB:[3,17],RB:[20,34],WR:[80,89],TE:[81,88],DL:[90,99],LB:[40,58],CB:[20,39],S:[21,45]}[q.role]||[1,99];return String(r[0]+h%(r[1]-r[0]+1))};
  /* ---------- players: movement ----------
     Every joint has a target and eases toward it. Feet: the stride length is matched to speed so cleats don't skate.
@@ -214,7 +214,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
     if(ty==='inc'&&ctx.lb)ctx.miss=ctx.lb.r;if(ty==='td'||ty==='int')ctx.cel=ty==='int'?(ctx.lb&&ctx.lb.r&&sim.A.find(a=>a.s==='D'&&hy(a.x-ctx.lb.x,a.d-ctx.lb.d)<2.5))||null:c}
    const tk=ctx.tk,te=tk?(now-tk.t0)/1000:0,B=sim.ball,bq=B?Math.min(1,B.t/B.T):0,bw=B?[losX+B.d0+(B.d-B.d0)*bq,(B.x0+(B.x-B.x0)*bq)*ZS]:null,cr=ctx.lc,crW=cr?[losX+cr.d,cr.x*ZS]:[losX,0];
    const tkDir=tk?[Math.cos(tk.dir),-Math.sin(tk.dir)]:[1,0],pv=tk?[Math.cos(tk.push),-Math.sin(tk.push)]:[1,0],drive=tk&&tk.b?ease(Math.min(1,te/.42))*tk.amt+ease(Math.max(0,Math.min(1,(te-.3)/.5)))*.3:0,qbW=[losX+sim.qb.d,sim.qb.x*ZS];
-   sim.A.forEach((q,i)=>{const f=figs[i],u=f.userData,isO=q.s!=='D',tm=isO?ctx.offT:ctx.defT,home=isO?o.offHome:!o.offHome,num=numFor(q,i),dk=tm.p+home+num;if(u.dk!==dk){dress(f,tm,home,num,pgH(num+tm.p)%5,q.role);u.dk=dk}
+   sim.A.forEach((q,i)=>{const f=figs[i],u=f.userData,isO=q.s!=='D',tm=isO?ctx.offT:ctx.defT,home=isO?o.offHome:!o.offHome,num=numFor(q,i),dk=tm.p+home+num;if(u.dk!==dk){dress(f,tm,home,num,pgH(num+tm.p)%5,q.role,q===ctx.me?S.name:q.mt&&(q.mt.name||q.mt.nm));u.dk=dk}
     const live=sim.live&&!sim.over,eng=live&&q.eng,isQB=q===sim.qb,gangI=tk?tk.gang.findIndex(g=>g.a===q):-1;
     /* where he is: the sim's spot, smoothed; locked to his man in a block; bound to the ball carrier in a tackle */
     let x=losX+q.d,z=q.x*ZS;if(u.bl&&u.bl.on){u.bl.t+=dt/.55;const e=ease(Math.min(1,u.bl.t));x=u.bl.x+(x-u.bl.x)*e;z=u.bl.z+(z-u.bl.z)*e;if(u.bl.t>=1)u.bl=null}else u.bl=null;

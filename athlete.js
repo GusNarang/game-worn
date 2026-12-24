@@ -23,18 +23,41 @@ const ATH=(()=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ji,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(wt,4));g.setIndex(idx);g.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),1.7);
   /* which piece of kit each vertex is: by the bone that moves it most, and how far along that bone it sits */
-  const nv=pos.length/3,reg=new Uint8Array(nv),head=J.map(wp),tail=J.map((ni,k)=>{const c=(j.nodes[ni].children||[]).find(c=>J.includes(c));return c!=null?wp(c):head[k].clone().add(new T.Vector3(0,.08,0).applyQuaternion(wq(ni)))});
+  const nv=pos.length/3,BK=new Int16Array(nv),TA=new Float32Array(nv),reg=new Uint8Array(nv),head=J.map(wp),tail=J.map((ni,k)=>{const c=(j.nodes[ni].children||[]).find(c=>J.includes(c));return c!=null?wp(c):head[k].clone().add(new T.Vector3(0,.08,0).applyQuaternion(wq(ni)))});
   const box={};const v=new T.Vector3(),d=new T.Vector3();
   for(let i=0;i<nv;i++){let bk=0,bw=-1;for(let k=0;k<4;k++)if(wt[i*4+k]>bw){bw=wt[i*4+k];bk=ji[i*4+k]}const n=jName[bk];v.fromArray(pos,i*3);
    d.subVectors(tail[bk],head[bk]);const t=Math.max(0,Math.min(1,v.clone().sub(head[bk]).dot(d)/d.lengthSq()));let r;
    if(/head|neck/.test(n))r=REG.skin;else if(/spine|shoulder/.test(n))r=REG.jer;else if(/hips/.test(n))r=v.y>.985?REG.jer:v.y>.94?REG.belt:REG.pan;
    else if(/thigh/.test(n))r=REG.pan;else if(/shin/.test(n))r=t<.2?REG.pan:REG.sock;else if(/foot|toe/.test(n))r=REG.cleat;else if(/upper_arm/.test(n))r=t<.42?REG.jer:REG.arm;else if(/forearm/.test(n))r=REG.arm;else r=REG.glove;
-   reg[i]=r;const bb=box[n]||(box[n]={min:new T.Vector3(1e9,1e9,1e9),max:new T.Vector3(-1e9,-1e9,-1e9)});bb.min.min(v);bb.max.max(v)}
+   reg[i]=r;BK[i]=bk;TA[i]=t;const bb=box[n]||(box[n]={min:new T.Vector3(1e9,1e9,1e9),max:new T.Vector3(-1e9,-1e9,-1e9)});bb.min.min(v);bb.max.max(v)}
+  /* ---------- the uniform's print: where each jersey and pants vertex sits on one 1024x1024 sheet ----------
+     rows 0-400 the torso all the way round (front centre at x 256, back centre at x 768, the seam under the right arm),
+     rows 400-600 the sleeves (left half, right half; the top of the arm in the middle), rows 600-1000 the pant legs (outer side in the middle),
+     and a white strip at the bottom for everything coloured by vertex alone */
+  const PI=Math.PI,UV=[],isT=i=>reg[i]===REG.jer&&!/arm/.test(jName[BK[i]]),isS=i=>reg[i]===REG.jer&&/upper_arm/.test(jName[BK[i]]);
+  let yT=-9,yB=9,zc=0,zn=0,pT=-9,pK=9;for(let i=0;i<nv;i++){const y=pos[i*3+1];if(isT(i)){yT=Math.max(yT,y);yB=Math.min(yB,y);zc+=pos[i*3+2];zn++}if(reg[i]===REG.pan){pT=Math.max(pT,y);pK=Math.min(pK,y)}}zc/=zn;
+  const thL=head[jName.indexOf('DEF-thigh.L')],thR=head[jName.indexOf('DEF-thigh.R')];
+  const tU=(x,z)=>(((Math.atan2(x,z-zc)+PI/2)/(2*PI))%1+1)%1,pyB=y=>16+Math.max(0,Math.min(1,(yT-y)/(yT-yB)))*384;
+  const up=new T.Vector3(),sd=new T.Vector3(),dd=new T.Vector3(),rr=new T.Vector3();
+  for(let i=0;i<nv;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],rg=reg[i];let u=.5,py=rg===REG.skin?8:rg===REG.arm||rg===REG.glove?604:1010;
+   if(isT(i)){u=tU(x,z);py=pyB(y)}
+   else if(isS(i)){const bk=BK[i];dd.subVectors(tail[bk],head[bk]).normalize();rr.set(x,y,z).sub(head[bk]);rr.addScaledVector(dd,-rr.dot(dd));up.set(0,1,0).addScaledVector(dd,-dd.y).normalize();sd.crossVectors(dd,up);
+    const th=Math.atan2(rr.dot(sd),rr.dot(up));u=(/\.L/.test(jName[bk])?0:.5)+(((th/(2*PI)+.5)%1+1)%1)*.5;py=400+Math.min(1,TA[i]/.42)*196}
+   else if(reg[i]===REG.pan||reg[i]===REG.belt){const L=Math.abs(x-thL.x)<Math.abs(x-thR.x),c=L?thL:thR,inner=c.x>0?-PI/2:PI/2,th=Math.atan2(x-c.x,z-c.z);u=(L?0:.5)+((((th-inner)/(2*PI))%1+1)%1)*.5;py=reg[i]===REG.belt?612:612+Math.max(0,Math.min(1,(pT-y)/(pT-pK)))*384}
+   UV.push(u,1-py/1024)}
+  /* torso triangles that straddle the seam get their own copies of the vertices on the far side, a full turn round */
+  const dup=new Map(),cp=(a,k,n)=>{for(let q=0;q<n;q++)a.push(a[k*n+q])};
+  for(let f=0;f<idx.length;f+=3){const t3=[idx[f],idx[f+1],idx[f+2]];if(!t3.every(isT))continue;const us=t3.map(k=>UV[k*2]);if(Math.max(...us)-Math.min(...us)<.5)continue;
+   for(let c=0;c<3;c++){const k=t3[c];if(UV[k*2]>=.5)continue;let nk=dup.get(k);if(nk==null){nk=pos.length/3;cp(pos,k,3);cp(nor,k,3);cp(ji,k,4);cp(wt,k,4);UV.push(UV[k*2]+1,UV[k*2+1]);dup.set(k,nk)}idx[f+c]=nk}}
+  const reg2=new Uint8Array(pos.length/3);reg2.set(reg);for(const[k,nk]of dup)reg2[nk]=reg[k];
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ji,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(wt,4));
+  g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setIndex(idx);
+  const TOR={yT,yB,zc,tU,pyB};
   /* the clips: tracks keyed by bone name */
   const clips={};for(const a of j.animations){const tr=[];for(const c of a.channels){const s=a.samplers[c.sampler],n=nm(j.nodes[c.target.node].name),tt=A(s.input),vv=A(s.output);
     tr.push(c.target.path==='rotation'?new T.QuaternionKeyframeTrack(n+'.quaternion',tt,vv):new T.VectorKeyframeTrack(n+'.position',tt,vv))}clips[a.name]=new T.AnimationClip(a.name,-1,tr)}
   const ibm=A(sk.inverseBindMatrices),IB=J.map((_,k)=>new T.Matrix4().fromArray(ibm,k*16));
-  const Dt={j,J,jName,rig,W,par,wp,wq,geo:g,reg,box,clips,IB,head,mesh:j.nodes.findIndex(n=>n.mesh!=null),mat:new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0})};
+  const Dt={j,J,jName,rig,W,par,wp,wq,geo:g,reg:reg2,TOR,box,clips,IB,head,mesh:j.nodes.findIndex(n=>n.mesh!=null),mat:new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0})};
   calib(Dt);gearGeo(Dt);return Dt}
 
  /* ---------- driving the skeleton from another rig ----------
@@ -146,8 +169,23 @@ const ATH=(()=>{
   helmGeo(G,r,cy,cz);
   /* shoulder pads under the jersey and the numbers on it */
   const ua=Dt.head[Dt.jName.indexOf('DEF-upper_arm.L')],sw=Math.abs(ua.x),sy=ua.y,ch2=Dt.box['DEF-spine.003'],front=ch2.max.z,back=ch2.min.z;
-  const dep=Math.max(.15,(front-back)*.58),pad=new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI*.55);pad.scale(sw+.07,.12,dep);pad.translate(0,sy-.035,(front+back)/2);
-  const caps=[pad];for(const s of[-1,1]){const c=new T.SphereGeometry(.1,18,12,0,Math.PI*2,0,Math.PI*.6);c.scale(1.15,.8,1.25);c.translate(s*(sw+.02),sy-.01,(front+back)/2);caps.push(c)}G.pads=mergeT(caps);
+  const TR=Dt.TOR,zc=TR.zc,rx=sw+.045,rz=Math.max(.14,(front-back)*.6),ry=.115,pcy=sy-.03,n_=2.7,PI_=Math.PI,P0=.13*PI_;
+  const sp=(c,e)=>Math.sign(c)*Math.pow(Math.abs(c),e),NU=72,NV=16,pp=[],pu=[],pi=[];
+  const P1=th=>PI_*(.52+.12*Math.cos(th)**2);
+  /* rows: a collar lip turning down into the neck, then the yoke from the opening out to the plate's lower edge */
+  for(let j=0;j<=NV+2;j++)for(let i=0;i<=NU;i++){const sU=i/NU,th=-PI_/2+2*PI_*sU,sn=Math.sin(th),cs=Math.cos(th),xr=sp(sn,2/n_),zr=sp(cs,2/n_);let x,y,z,py;
+   if(j<2){const ph=P0,k=1-.12*(2-j)/2;x=rx*Math.sin(ph)*xr*k;z=zc+rz*Math.sin(ph)*zr*k;y=pcy+ry*Math.cos(ph)-.03*(2-j)/2;py=16+j*4.8}
+   else{const t=(j-2)/NV,ph=P0+(P1(th)-P0)*t,tp_=1-.13*t*t;x=rx*Math.sin(ph)*xr*tp_;z=zc+rz*Math.sin(ph)*zr*tp_;y=pcy+ry*Math.cos(ph);py=25.6+(TR.pyB(pcy+ry*Math.cos(P1(th)))-25.6)*t}
+   pp.push(x,y,z);pu.push(sU,1-py/1024)}
+  for(let j=0;j<NV+2;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;pi.push(a,b,c,b,d,c)}
+  const padG=new T.BufferGeometry();padG.setAttribute('position',new T.Float32BufferAttribute(pp,3));padG.setAttribute('uv',new T.Float32BufferAttribute(pu,2));padG.setIndex(pi);padG.computeVertexNormals();
+  {const N=padG.attributes.normal;for(let j=0;j<=NV+2;j++){const a=j*(NU+1),b=a+NU,v=new T.Vector3().fromBufferAttribute(N,a).add(new T.Vector3().fromBufferAttribute(N,b)).normalize();N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z)}
+   /* make faces point outward */const P=padG.attributes.position,I=padG.index.array,A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();A.fromBufferAttribute(P,I[NU*6*4]);B.fromBufferAttribute(P,I[NU*6*4+1]);C.fromBufferAttribute(P,I[NU*6*4+2]);
+   const fn=B.sub(A).cross(C.sub(A)),nn=new T.Vector3().fromBufferAttribute(N,I[NU*6*4]);if(fn.dot(nn)<0)for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t}}
+  const caps=[padG];for(const s_ of[-1,1]){const c=new T.SphereGeometry(1,22,12,0,PI_*2,0,PI_*.55);c.scale(.08,.055,.11);c.rotateZ(-s_*.32);c.translate(s_*(sw+.008),sy-.004,zc);
+   const P=c.attributes.position,uv=[];for(let k=0;k<P.count;k++){const x=P.getX(k),y=P.getY(k),z=P.getZ(k);uv.push(TR.tU(x,z),1-(16+.96*Math.max(24,Math.min(66,24+(sy+.05-y)*600)))/1024)}c.setAttribute('uv',new T.Float32BufferAttribute(uv,2));caps.push(c)}
+  G.pads=mergeT(caps);{const U=G.pads.attributes.uv.array;for(let k=0;k<U.length;k+=6){const us=[U[k],U[k+2],U[k+4]];if(Math.max(...us)-Math.min(...us)>.5)for(let q=0;q<3;q++)if(U[k+q*2]<.5)U[k+q*2]+=1}}
+  G.pads.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(G.pads.attributes.position.count*3).fill(1),3));
   const nf=new T.PlaneGeometry(.2,.17);nf.translate(0,sy-.17,front+.035);G.numF=nf;const nb=new T.PlaneGeometry(.24,.2);nb.rotateY(Math.PI);nb.translate(0,sy-.13,back-.03);G.numB=nb;
   Dt.G=G;
   /* each kit piece hangs on a bone: its rest matrix in that bone's space */
@@ -202,10 +240,78 @@ const ATH=(()=>{
   for(let k=0;k<9;k++){const x0=front(),y0=60+R_()*170,rw=5+R_()*16,rh=2+R_()*6,a=R_()*3;xd.globalAlpha=.06+R_()*.1;xd.fillStyle=['#7a7a7a','#9b5a3a','#5a6a9b','#8a8a5a'][k%4];xd.beginPath();xd.ellipse(x0,y0,rw,rh,a,0,7);xd.fill();xl.globalAlpha=.1+R_()*.2;xl.fillStyle=['#ffffff','#ffd2c2','#c9d6ff','#f4f0c8'][k%4];xl.beginPath();xl.ellipse(x0+3,y0+2,rw*.8,rh*.8,a,0,7);xl.fill()}
   for(let k=0;k<120;k++){const x0=front(),y0=30+R_()*220;xd.globalAlpha=.3;xd.fillStyle='#6a6a6a';xd.fillRect(x0,y0,1+R_()*2,1+R_()*2);xl.globalAlpha=.45;xl.fillStyle='#fff';xl.fillRect(x0,y0,1+R_()*2,1+R_()*2)}
   const tx=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;return t};return WEAR[i]={d:tx(cd),l:tx(cl)}};
+
+ /* ---------- the uniform, painted per team and per player ----------
+    Every team gets its own cut from a hash of its name: collar, side panels, a shoulder yoke, shoulder stripes over the pads,
+    sleeve stripes and cuffs, TV numbers, the number style and font, a nameplate, a chest mark, and the stripes down the pants.
+    Home and road share the cut; the colours flip. */
+ const SURN=['Walker','Brooks','Carter','Hayes','Coleman','Bennett','Russell','Griffin','Foster','Sanders','Price','Morgan','Reed','Bailey','Howard','Ward','Torres','Peterson','Gray','Ramirez','James','Watson','Kelly','Sullivan','Bell','Cooper','Richardson','Cox','Murphy','Rivera','Jenkins','Perry','Powell','Long','Patterson','Hughes','Flores','Washington','Butler','Simmons','Barnes','Fisher','Henderson','Myers','Ford','Hamilton','Graham','Wallace','Woods','Cole','West','Jordan','Owens','Reynolds','Ellis','Harrison','Gibson','McDonald','Marshall','Wells','Tucker','Porter','Hunter','Hicks','Crawford','Boyd','Mason','Warren','Dixon','Ramos','Burns','Gordon','Shaw','Holmes','Rice','Robertson','Hunt','Black','Daniels','Palmer','Mills','Nichols','Grant','Knight','Ferguson','Stone','Hawkins','Dunn','Perkins','Hudson','Spencer','Gardner','Stephens','Payne','Pierce','Berry','Matthews','Arnold','Wagner','Willis','Ray','Watkins','Olson','Carroll','Duncan','Snyder','Hart','Cunningham','Bradley','Lane','Andrews','Ruiz','Harper','Fox','Riley','Armstrong','Carpenter','Weaver','Greene','Lawrence','Elliott','Chavez','Sims','Austin','Peters','Kelley','Franklin','Lawson'];
+ const cut=o=>{const h=hsh('j|'+String(o.team||o.letter||'')+'|'+(o.tp||'')),b=k=>h>>>k;
+  return{h,side:b(1)%4===0?2:b(1)%4===1?1:0,yoke:b(3)%6===0,shS:b(5)%5===0?(1+b(8)%2):0,sleeve:['two','three','band','cuff','none','two','loop','three'][b(9)%8],collar:['v','v','round','v','crew'][b(12)%5],
+   num:['out1','out2','shadow','out1','plain','out2'][b(15)%6],font:['900 F "Barlow Condensed",Impact,sans-serif','800 F "Barlow Condensed",Impact,sans-serif','F Impact,"Arial Black",sans-serif','900 F "Barlow Condensed",Impact,sans-serif'][b(18)%4],
+   name:b(20)%5<3,chest:['none','badge','word','none','badge'][b(22)%5],tv:b(25)%4!==0,pst:[0,1,2,3,4,1,3][b(27)%7]}};
+ const lumC=c=>{const k=col(c);return .3*k.r+.59*k.g+.11*k.b},near=(a,b)=>{const x=col(a),y=col(b);return Math.abs(x.r-y.r)+Math.abs(x.g-y.g)+Math.abs(x.b-y.b)<.25};
+ let KNIT=null;const knit=()=>{if(KNIT)return KNIT;const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),im=x.createImageData(32,32);
+  for(let y=0;y<32;y++)for(let i=0;i<32;i++){const k=(y*32+i)*4,cx=(i%8)-3.5,cy=(y%8)-3.5,r=Math.hypot(cx,cy)/4.5,nx=r<1?cx/4.5:0,ny=r<1?cy/4.5:0;im.data[k]=128+nx*90;im.data[k+1]=128-ny*90;im.data[k+2]=230;im.data[k+3]=255}
+  x.putImageData(im,0,0);KNIT=new THREE.CanvasTexture(c);KNIT.wrapS=KNIT.wrapT=THREE.RepeatWrapping;KNIT.repeat.set(130,130);return KNIT};
+ const UNI=new Map();const uniform=o=>{const C=cut(o),jer=o.jer,tp=o.tp||jer,ts=o.ts||'#ffffff',white=lumC(jer)>.8,
+  t1=white?(lumC(tp)>.8?ts:tp):(near(jer,tp)?(near(ts,jer)?'#ffffff':ts):tp),t2=lumC(t1)>.55?(white?'#1b1d22':'#15171c'):'#ffffff',
+  nC=o.numC||t2,nO=near(nC,t1)?t2:t1,num=String(o.num==null?'':o.num),nm=(o.name||(C.name?SURN[hsh('n'+num+(o.team||''))%SURN.length]:'')).toUpperCase(),
+  key=[jer,o.pan,t1,t2,nC,nO,num,C.name?nm:'',C.h].join('|');
+  if(UNI.has(key)){const m=UNI.get(key);UNI.delete(key);UNI.set(key,m);return m}
+  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.scale(.5,.5);
+  /* fabric: the base, a faint weave, darker down the sides where the light falls off */
+  x.save();x.translate(0,16);x.scale(1,.96);x.fillStyle=jer;x.fillRect(0,0,1024,400);
+  const shade=(x0,x1,y0,y1)=>{const g=x.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(x0,y0,x1-x0,y1-y0)};
+  /* side panels under the arms (the seam sits at x 0 and 1024; the other side at 512) */
+  if(C.side){for(const cx of[0,512,1024]){x.fillStyle=C.side===2?t1:'rgba(0,0,0,.28)';x.fillRect(cx-64,70,128,330);x.fillStyle=t2;if(C.side===2){x.fillRect(cx-68,70,5,330);x.fillRect(cx+63,70,5,330)}}}
+  /* shoulder yoke across the top of the pads */
+  if(C.yoke){x.fillStyle=t1;x.fillRect(0,0,1024,58);x.fillStyle=t2;x.fillRect(0,58,1024,5)}
+  /* stripes running front to back over each shoulder */
+  if(C.shS)for(const cx of[0,512,1024]){x.fillStyle=t1;if(C.shS===1)x.fillRect(cx-16,0,32,64);else{x.fillRect(cx-30,0,14,64);x.fillRect(cx+16,0,14,64)}x.fillStyle=t2;x.fillRect(cx-3,0,6,64)}
+  /* collar: a ribbed band round the neck and the V (or a crew) at the front */
+  x.fillStyle=t1;x.fillRect(0,0,1024,12);x.fillStyle=t2;x.fillRect(0,12,1024,3);
+  if(C.collar==='v'){x.fillStyle=t1;x.beginPath();x.moveTo(196,10);x.lineTo(256,84);x.lineTo(316,10);x.lineTo(296,10);x.lineTo(256,60);x.lineTo(216,10);x.fill();x.strokeStyle=t2;x.lineWidth=3;x.beginPath();x.moveTo(196,12);x.lineTo(256,86);x.lineTo(316,12);x.stroke()}
+  else if(C.collar==='crew'){x.fillStyle=t1;x.fillRect(0,0,1024,22);x.fillStyle=t2;x.fillRect(0,22,1024,3)}
+  for(let i=0;i<1024;i+=6){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i,0,2,12)}
+  /* numbers, front and back, in the team's style; letters squeezed to undo the stretch of the wrap */
+  const SX=1,fnt=sz=>C.font.replace('F',sz+'px');
+  const drawNum=(cx,cy,sz)=>{x.save();x.translate(cx,cy);x.scale(SX,1);x.font=fnt(sz);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+   if(C.num==='shadow'){x.fillStyle='rgba(0,0,0,.45)';x.fillText(num,9,9);x.fillStyle=nO;x.fillText(num,6,6)}
+   if(C.num==='out2'){x.lineWidth=sz*.2;x.strokeStyle=nO;x.strokeText(num,0,0);x.lineWidth=sz*.1;x.strokeStyle=t2===nC?t1:t2;x.strokeText(num,0,0)}
+   else if(C.num!=='plain'){x.lineWidth=sz*.12;x.strokeStyle=nO;x.strokeText(num,0,0)}
+   x.fillStyle=nC;x.fillText(num,0,0);x.restore()};
+  if(num){drawNum(256,C.chest==='none'?222:236,C.chest==='none'?210:186);drawNum(768,C.name?236:220,240)}
+  /* chest: the mascot badge or a wordmark above the number */
+  const word=String(o.team||'').trim().split(/\s+/).pop().toUpperCase().slice(0,10);
+  if(C.chest==='badge'&&(o.team||o.letter)){x.save();x.translate(256-26,96);x.scale(.2,.2);ic(x,style(o).icon,t1,t2,String(o.abbr||o.letter||'').toUpperCase().slice(0,1));x.restore()}
+  else if(C.chest==='word'&&word){x.save();x.translate(256,120);x.scale(SX,1);x.font='italic 900 46px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.lineJoin='round';x.strokeStyle=nO;x.strokeText(word,0,0);x.fillStyle=nC;x.fillText(word,0,0);x.restore()}
+  /* nameplate on the back */
+  if(C.name&&nm){x.save();x.translate(768,92);x.scale(SX,1);x.font='800 50px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=nC;x.fillText(nm.split('').join(String.fromCharCode(8202)),0,0);x.restore()}
+  shade(0,1024,15,400);x.restore();x.save();x.translate(0,400);x.scale(1,.98);x.translate(0,-400);x.fillStyle=jer;x.fillRect(0,400,1024,200);
+  /* sleeves: stripes near the cuff, the cuff itself, and a TV number on top */
+  for(const ox of[0,512]){const sl=C.sleeve,cy=560;x.fillStyle=t1;
+   if(sl==='two'){x.fillRect(ox,cy-26,512,14);x.fillRect(ox,cy-4,512,14)}else if(sl==='three'){x.fillRect(ox,cy-34,512,10);x.fillRect(ox,cy-17,512,16);x.fillRect(ox,cy+6,512,10)}
+   else if(sl==='band'){x.fillRect(ox,cy-30,512,40);x.fillStyle=t2;x.fillRect(ox,cy-30,512,5);x.fillRect(ox,cy+5,512,5)}else if(sl==='loop'){x.fillRect(ox,cy-40,512,12);x.fillStyle=t2;x.fillRect(ox,cy-28,512,10);x.fillStyle=t1;x.fillRect(ox,cy-18,512,12)}
+   x.fillStyle=sl==='cuff'||sl==='none'?t1:jer;x.fillRect(ox,584,512,16);x.fillStyle='rgba(0,0,0,.18)';for(let i=ox;i<ox+512;i+=6)x.fillRect(i,584,2,16);
+   if(C.tv&&num){x.save();x.translate(ox+256,470);x.font=fnt(96);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=12;x.strokeStyle=nO;if(C.num!=='plain')x.strokeText(num,0,0);x.fillStyle=nC;x.fillText(num,0,0);x.restore()}
+   const g=x.createLinearGradient(ox,0,ox+512,0);g.addColorStop(0,'rgba(0,0,0,.22)');g.addColorStop(.3,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.22)');x.fillStyle=g;x.fillRect(ox,400,512,200)}
+  x.restore();x.save();x.translate(0,612);x.scale(1,384/404);x.translate(0,-600);x.fillStyle=o.pan;x.fillRect(0,600,1024,404);
+  /* pants: stripes down the outer seam, a waistband shadow, the knee padding and its stitching */
+  for(const ox of[0,512]){const cx=ox+256;x.fillStyle=t1;
+   if(C.pst===1){x.fillRect(cx-16,600,32,404)}else if(C.pst===2){x.fillRect(cx-22,600,12,404);x.fillRect(cx+10,600,12,404)}else if(C.pst===3){x.fillRect(cx-28,600,9,404);x.fillRect(cx-12,600,24,404);x.fillRect(cx+19,600,9,404);x.fillStyle=t2;x.fillRect(cx-19,600,7,404);x.fillRect(cx+12,600,7,404)}
+   else if(C.pst===4){x.fillRect(cx-30,600,60,404);x.fillStyle=t2;x.fillRect(cx-6,600,12,404)}
+   const g=x.createLinearGradient(0,600,0,640);g.addColorStop(0,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(ox,600,512,40);
+   x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.ellipse(ox+128,930,70,50,0,0,7);x.stroke();x.beginPath();x.ellipse(ox+384,930,70,50,0,0,7);x.stroke();x.setLineDash([]);
+   const g2=x.createLinearGradient(ox,0,ox+512,0);g2.addColorStop(0,'rgba(0,0,0,.2)');g2.addColorStop(.35,'rgba(0,0,0,0)');g2.addColorStop(.65,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,.2)');x.fillStyle=g2;x.fillRect(ox,600,512,404)}
+  x.restore();x.fillStyle='#ffffff';x.fillRect(0,0,1024,16);x.fillRect(0,596,1024,16);x.fillRect(0,996,1024,28);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.wrapS=THREE.RepeatWrapping;
+  const lite=window.matchMedia&&matchMedia('(pointer:coarse)').matches,m=lite?new THREE.MeshStandardMaterial({vertexColors:true,map:t,roughness:.75,metalness:0}):new THREE.MeshPhysicalMaterial({vertexColors:true,map:t,roughness:.72,metalness:0,sheen:.5,sheenRoughness:.55,sheenColor:new THREE.Color(1,1,1),normalMap:knit(),normalScale:new THREE.Vector2(.22,.22)});
+  UNI.set(key,m);if(UNI.size>56){const k0=UNI.keys().next().value,m0=UNI.get(k0);UNI.delete(k0);m0.map.dispose();m0.dispose()}return m};
  const contrast=(a,b,bg)=>{const L=c=>{const k=col(c);return .3*k.r+.59*k.g+.11*k.b},lb=L(bg),da=Math.abs(L(a)-lb)+col(a).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15,db=Math.abs(L(b)-lb)+col(b).sub(col(bg)).toArray().reduce((s,v)=>s+Math.abs(v),0)*.15;return da>=.18||da>=db?a:b};
 
  /* look: {jer,pan,sock,skin,cleat,glove,arm,belt,helm,mask,stripe,num,numOut,letter,num:'12'} */
- function colors(p,o){const T=THREE,cs=[o.jer,o.pan,o.sock,o.skin,o.cleat,o.glove,o.arm||o.skin,o.belt||'#1c1c1f'].map(c=>col(c).convertSRGBToLinear()),reg=D.reg,a=p.ca||(p.ca=new Float32Array(reg.length*3));
+ function colors(p,o){const T=THREE,cs=['#ffffff','#ffffff',o.sock,o.skin,o.cleat,o.glove,o.arm||o.skin,o.belt||'#1c1c1f'].map(c=>col(c).convertSRGBToLinear()),reg=D.reg,a=p.ca||(p.ca=new Float32Array(reg.length*3));
   for(let i=0;i<reg.length;i++){const c=cs[reg[i]];a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}
   const at=p.mesh.geometry.getAttribute('color');if(at){at.needsUpdate=true}else p.mesh.geometry.setAttribute('color',new T.BufferAttribute(a,3))}
  function make(o){const T=THREE,Dt=D,j=Dt.j,outer=new T.Group(),root=new T.Group(),objs=[],bones={};
@@ -213,7 +319,7 @@ const ATH=(()=>{
    parent.add(ob);objs[ni]=ob;bones[n.name]=ob;for(const c of n.children||[])build(c,ob)};build(Dt.rig,root);
   /* a loose fist, gloved hands a touch smaller */for(const n of['DEF-hand.L','DEF-hand.R'])bones[n].scale.multiplyScalar(.88);
   for(const n in bones)if(/f_(index|middle|ring|pinky)/.test(n))bones[n].quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.85));else if(/thumb\.0[23]/.test(n))bones[n].quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.4));
-  const geo=new T.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])geo.setAttribute(k,Dt.geo.getAttribute(k));geo.setIndex(Dt.geo.index);geo.boundingSphere=Dt.geo.boundingSphere;
+  const geo=new T.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight','uv'])geo.setAttribute(k,Dt.geo.getAttribute(k));geo.setIndex(Dt.geo.index);geo.boundingSphere=Dt.geo.boundingSphere;
   const mesh=new T.SkinnedMesh(geo,Dt.mat);mesh.castShadow=true;mesh.receiveShadow=true;objs[Dt.rig].add(mesh);root.updateMatrixWorld(true);
   mesh.bind(new T.Skeleton(Dt.J.map(ni=>objs[ni]),Dt.IB.map(m=>m.clone())),mesh.matrixWorld);
   outer.add(root);outer.quaternion.copy(Dt.OQ);outer.scale.setScalar(S);const wrap=new T.Group();wrap.add(outer);
@@ -249,7 +355,7 @@ const ATH=(()=>{
   k.back.visible=hb&&!!Y.back;if(Y.back==='flag')k.back.material=texMat('B|flag',x=>{x.fillStyle='#ffffff';x.fillRect(8,60,240,136);for(let i=0;i<7;i++){x.fillStyle='#b22234';x.fillRect(8,60+i*19.4,240,9.7)}x.fillStyle='#3c3b6e';x.fillRect(8,60,104,73);x.fillStyle='#fff';for(let i=0;i<5;i++)for(let j=0;j<4;j++)x.fillRect(18+i*20,68+j*17,4,4)});
   else if(Y.back==='num')k.back.material=texMat('B|n'+o.num+fg+ol,x=>{x.font='900 170px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(String(o.num||''),128,136);x.fillStyle=fg;x.fillText(String(o.num||''),128,136)});
   else if(Y.back==='init')k.back.material=texMat('B|i'+L+fg+ol,x=>{x.font='italic 900 150px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.lineJoin='round';x.strokeStyle=ol;x.strokeText(L||'?',128,136);x.fillStyle=fg;x.fillText(L||'?',128,136)});
-  k.pads.material=mat('p|'+o.jer,()=>new T.MeshStandardMaterial({color:col(o.jer),roughness:.7}));
-  const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=!!nm_;if(nm_)k.numF.material=k.numB.material=nm_}
+  const U_=uniform(o);p.mesh.material=U_;k.pads.material=U_;
+  const nm_=o.num!=null?numTex(String(o.num),o.numC||'#ffffff',o.numOut||'rgba(0,0,0,.35)'):null;k.numF.visible=k.numB.visible=false;if(nm_)k.numF.material=k.numB.material=nm_}
  return{load,make,dress,drive,get ready(){return !!D},clip:n=>D&&D.clips[n],ORDER}})();
 window.ATH=ATH;
