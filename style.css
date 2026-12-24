@@ -799,3 +799,14 @@ body.m-night .sheet .pen g{stroke:#e9ecf2}
 .a3 .cap b:empty{display:none}
 .a3 .cap span{background:rgba(7,9,13,.6);padding:4px 12px;border-radius:3px;font-size:14.5px;animation:g3in .45s .05s ease both}
 @keyframes g3in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* coach mode 3D snaps and game-day moments */
+.g3:has(.arena.c3)>.film3,.g3:has(.c3tip)>.film3{filter:none}
+.c3o{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.c3tip{position:absolute;right:10px;bottom:8px;z-index:3;font:700 11px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.75);background:rgba(0,0,0,.4);padding:4px 9px;border-radius:999px;pointer-events:none;letter-spacing:.06em;text-transform:uppercase}
+.c3tip.gd{left:50%;right:auto;transform:translateX(-50%);top:8px;bottom:auto;display:grid;justify-items:center;gap:2px;border-radius:10px;padding:6px 16px;animation:g3in .45s ease both}
+.c3tip.gd b{font-family:var(--d);font-size:22px;color:#fff;letter-spacing:.06em;font-weight:400}
+.arena.gdh>:not(.c3tip):not(.c3o){visibility:hidden}
+/* while the defense lines up in 3D, the play cards slim down so the field shows */
+.board:has(.arena.c3) .dock .cards>button>svg{display:none}
+.board:has(.arena.c3) .dock .cards>button{padding-block:7px}
+@media (max-aspect-ratio:3/4){.board:has(.arena.c3) .dock .cards>button small,.board:has(.arena.c3) .dock .cards>button>span:not(:first-of-type){display:none}}
