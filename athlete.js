@@ -114,12 +114,12 @@ const ATH=(()=>{
   const H=[0,.4,.66,.9],TH=[.12,.56],bars=[],RB=.04*R;
   const tube=(pts,n)=>bars.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),n,RB,8,false));
   for(const h of H){const pts=[side(-1,h)];for(const th of[-1.02,-.72,-.4,-.15,0,.15,.4,.72,1.02])pts.push(M(th,h));pts.push(side(1,h));tube(pts,64)}
-  for(const sg of[-1,1]){const sp=[];for(let k=0;k<=8;k++)sp.push(side(sg,-.06+k*(1.02/8)));tube(sp,40);
+  for(const sg of[-1,1]){
    const vp=k=>{const pts=[];for(let i=0;i<=k.n;i++)pts.push(M(sg*k.th,k.h0+(k.h1-k.h0)*i/k.n));return pts};
    tube(vp({th:TH[0],h0:0,h1:.9,n:8}),30);tube(vp({th:TH[1],h0:.4,h1:.9,n:6}),24)}
   /* welds where bars cross */
   const ball=new T.SphereGeometry(RB*1.18,10,8);const wl=[];
-  for(const sg of[-1,1]){for(const h of H){wl.push(side(sg,h));wl.push(M(sg*TH[0],h));if(h>=.4)wl.push(M(sg*TH[1],h))}}
+  for(const sg of[-1,1]){for(const h of H){wl.push(M(sg*TH[0],h));if(h>=.4)wl.push(M(sg*TH[1],h))}}
   for(const p of wl)bars.push(ball.clone().translate(p.x,p.y,p.z));
   G.mask=mergeT(bars.map(b=>b.translate(0,cy,cz)));
   const at=(u,ph)=>Pn(u,ph,.03*R).p;
