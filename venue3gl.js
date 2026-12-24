@@ -157,9 +157,9 @@ gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.);
 function vgFans(scn,ticks,v,seats,dark){const T=THREE;if(!seats||!seats.length)return null;const r=vgRnd(pgH(v.id+'fans'));
  const tris=[];let tot=0;for(const s of seats){const p=s.p;for(let i=0;i+8<p.length;i+=9){const ax=p[i+3]-p[i],ay=p[i+4]-p[i+1],az=p[i+5]-p[i+2],bx=p[i+6]-p[i],by=p[i+7]-p[i+1],bz=p[i+8]-p[i+2],cx=ay*bz-az*by,cy=az*bx-ax*bz,cz=ax*by-ay*bx,a=Math.hypot(cx,cy,cz)/2;
    if(a<.02||Math.abs(cy)/(2*a)<.35)continue;const mx=(p[i]+p[i+3]+p[i+6])/3,mz=(p[i+2]+p[i+5]+p[i+8])/3,dd=Math.hypot(Math.max(0,Math.abs(mx)-60),Math.max(0,Math.abs(mz)-27)),w=1/(1+Math.pow(dd/32,2.2));tot+=a*s.d*w;tris.push({p,i,c:tot,s})}}
- const N=Math.min(VG.mob?3800:9500,Math.round(tot/.55));if(N<30)return null;
+ const N=Math.round(Math.min(VG.mob?3800:9500,Math.round(tot/.55))*(VG.game?.7:1));if(N<30)return null;
  /* one fan: torso, seated thighs, two arms that pivot at the shoulder, a head */
- const pos=[],nor=[],prt=[],put=(g,pt)=>{g=g.toNonIndexed();const P=g.attributes.position.array,Nn=g.attributes.normal.array;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(Nn[i])}for(let i=0;i<P.length/3;i++)prt.push(typeof pt==='function'?pt(P[i*3],P[i*3+1],P[i*3+2]):pt)};
+ const pos=[],nor=[],prt=[],put=(g,pt)=>{g=g.index?g.toNonIndexed():g;const P=g.attributes.position.array,Nn=g.attributes.normal.array;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(Nn[i])}for(let i=0;i<P.length/3;i++)prt.push(typeof pt==='function'?pt(P[i*3],P[i*3+1],P[i*3+2]):pt)};
  const bx=(w,h,d,x,y,z,pt)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);put(g,pt)};
  const cy=(rt,rb,h,x,y,z,pt,sg,open,sx=1,sz=1)=>{const g=new T.CylinderGeometry(rt,rb,h,sg,1,open);g.scale(sx,1,sz);g.translate(x,y,z);put(g,pt)};/* shirt over the chest, the waistband and hips in pants, thighs out over the seat, arms with hands, a head with hair */
  cy(.205,.19,.62,0,.66,0,y=>y<.45?4:0,10,false,1.14,.7);{const g=new T.SphereGeometry(.205,10,3,0,Math.PI*2,0,Math.PI/2);g.scale(1.14,.42,.7);g.translate(0,.97,0);put(g,0)}
@@ -218,7 +218,7 @@ function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.
  const ext=S.ext;
  /* lights */
  const hemi=dusk?new T.HemisphereLight(0x9aa0d0,0x5a4430,.75):new T.HemisphereLight(day?0xc4d8ff:0x2a3658,day?0x5a6444:0x090b10,day?.55:.4);scn.add(hemi);
- const SM=VG.mob?2048:4096,spot=(I)=>{const H=380,sp=new T.SpotLight(0xfff5e8,I,0,Math.atan((ext+10)/H),.45,0);sp.position.set(0,H,0);sp.castShadow=true;sp.shadow.mapSize.set(SM,SM);sp.shadow.camera.near=150;sp.shadow.camera.far=520;sp.shadow.bias=-.0003;sp.shadow.normalBias=.4;scn.add(sp,sp.target)};
+ const SM=VG.mob||VG.game?2048:4096,spot=(I)=>{const H=380,sp=new T.SpotLight(0xfff5e8,I,0,Math.atan((ext+10)/H),.45,0);sp.position.set(0,H,0);sp.castShadow=true;sp.shadow.mapSize.set(SM,SM);sp.shadow.camera.near=150;sp.shadow.camera.far=520;sp.shadow.bias=-.0003;sp.shadow.normalBias=.4;scn.add(sp,sp.target)};
  if(!dark){const k=VGTOD[tod],sun=new T.DirectionalLight(dusk?0xffb06a:0xfff0d8,dusk?2.3:2.7);sun.position.set(...k.sun).normalize().multiplyScalar(700);const z=ext+(dusk?90:30);Object.assign(sun.shadow.camera,{left:-z,right:z,top:z,bottom:-z,near:100,far:1600});sun.castShadow=true;sun.shadow.mapSize.set(SM,SM);sun.shadow.bias=-.0004;sun.shadow.normalBias=.5;scn.add(sun,sun.target);if(dusk&&!S.dome){const sp2=new T.SpotLight(0xfff5e8,1.1,0,Math.atan((ext+10)/380),.45,0);sp2.position.set(0,380,0);scn.add(sp2,sp2.target)}}
  else{spot(2.6);const moon=new T.DirectionalLight(0x8fa2d6,.28);moon.position.set(-.3,.7,-.5);scn.add(moon);if(S.dome){const pl=new T.PointLight(0xfff4e0,1.1,0,0);pl.position.set(0,S.topMax+10,0);scn.add(pl)}}
  if(day&&S.dome){const pl=new T.PointLight(0xffffff,.8,0,0);pl.position.set(0,S.topMax+10,0);scn.add(pl)}
@@ -859,7 +859,7 @@ function vgAround(v,scn,M,r,night,ticks,blocked,isBlocked,S){const day_=!VG.dark
   const nP=mob?520:1300,walk=[];for(let i=0;i<nP;i++){const d=o0+6+r()*15;walk.push({a:r()*Math.PI*2,d,sp:(r()<.5?-1:1)*(.9+r()*.6)/(VN_A+d),ph:r()*6,c:r()<.5?t.p:r()<.4?t.s:r()<.5?'#e9e8e4':'#34373e'})}
   const pIM=new T.InstancedMesh(vgPerson(),M({color:0xffffff,roughness:.85}),nP),po=new T.Object3D(),pc=new T.Color();walk.forEach((q,i)=>{pc.set(q.c);pIM.setColorAt(i,pc)});pIM.receiveShadow=true;scn.add(pIM);
   const pUp=(dt,tt)=>{walk.forEach((q,i)=>{q.a+=q.sp*dt/1000;const[x,z]=vnRing(q.a,VN_A+q.d,VN_B+q.d),[x2,z2]=vnRing(q.a+q.sp*.1,VN_A+q.d,VN_B+q.d);po.position.set(x,Math.abs(Math.sin(tt*5.5+q.ph))*.04,z);po.rotation.set(0,Math.atan2(-(z2-z),x2-x)+Math.PI/2,0);po.updateMatrix();pIM.setMatrixAt(i,po.matrix)});pIM.instanceMatrix.needsUpdate=true};
-  pUp(0,0);ticks.push((n,dt)=>pUp(dt,n/1000))}
+  pUp(0,0);if(!VG.game)ticks.push((n,dt)=>pUp(dt,n/1000))}
  /* water */
  if(f('water')){const w=new T.Mesh(new T.PlaneGeometry(6000,10000),M({color:VG.dark?0x0b1826:0x24506b,roughness:.32,metalness:.1,envMapIntensity:1.3}));w.rotation.x=-Math.PI/2;w.position.set(waterX+3000,.03,0);w.receiveShadow=true;scn.add(w);
   const sh=new T.Mesh(new T.PlaneGeometry(10,10000),M({color:0x9c927a}));sh.rotation.x=-Math.PI/2;sh.position.set(waterX-3,.035,0);scn.add(sh);

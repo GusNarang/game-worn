@@ -166,6 +166,7 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
  /* ---------- the world ---------- */
  function world(vid,tod){const k=vid+'|'+tod;if(W&&key===k)return W;if(W){try{for(const f of figs)W.scene.remove(f);vgDispose(W.scene);W.scene.environment&&W.scene.environment.dispose()}catch(e){}}
   VG.game=1;try{W=vgWorld(vnOf(vid),tod,R)}finally{VG.game=0}key=k;const T=T_(),S_=W.scene;
+  try{vgFreeze(W,S_)}catch(e){console.warn('freeze',e)}
   for(const f of figs)S_.add(f);
   ball=new T.Mesh(new T.SphereGeometry(.15,18,12),new T.MeshStandardMaterial({color:0x6e3518,roughness:.5}));ball.scale.set(1.75,1,1);ball.castShadow=true;S_.add(ball);
   const lace=new T.Mesh(new T.BoxGeometry(.16,.012,.025),new T.MeshStandardMaterial({color:0xffffff}));lace.position.y=.15;ball.add(lace);
@@ -173,11 +174,23 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
   los=ln(0x2f6dff);fdl=ln(0xffcf1a);
   const rg=(a,b,o)=>{const m=new T.Mesh(new T.RingGeometry(a,b,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:o,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=.11;m.renderOrder=4;S_.add(m);return m};
   ring=rg(.7,.84,.95);cring=rg(.95,1.03,.7);return W}
+ function vgFreeze(W,S_){const T=T_(),ext=(W.S&&W.S.ext)||130,snap=o=>o.position.x+o.position.y*3.1+o.position.z*7.3+o.rotation.x+o.rotation.y*2.3+o.rotation.z*5.1+o.scale.x+o.scale.y+o.scale.z,
+   all=[];S_.traverse(o=>{if(o!==S_)all.push([o,snap(o)])});const t0=performance.now();for(const k of[0,700,1500,4200,9000])W.tick(t0+k,16);
+   const moving=new Set();for(const[o,v]of all)if(Math.abs(snap(o)-v)>1e-6){for(let p=o;p&&p!==S_;p=p.parent)moving.add(p)}
+   const hasMove=o=>{let m=false;o.traverse(c=>{if(moving.has(c))m=true});return m};
+   for(const c of S_.children){if(hasMove(c))continue;c.updateMatrixWorld(true);c.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})}
+   const bs=new T.Sphere();S_.traverse(o=>{if(!o.isMesh||!o.castShadow||o.isSkinnedMesh)return;const g=o.geometry;if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();bs.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)}else{if(!g.boundingSphere)g.computeBoundingSphere();bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld)}
+    if(bs.radius>ext*2.2||Math.hypot(bs.center.x,bs.center.z)-bs.radius>ext+12)o.castShadow=false})}
+ /* keep the frame rate up: when frames run long, draw fewer pixels; when there is headroom again, step back up */
+ const QL={lv:0,acc:0,n:0,t:0,last:0},QF=[1,.86,.74,.62,.52];
+ function quality(now){const raw=now-(QL.last||now);QL.last=now;if(document.hidden||!(raw>0&&raw<250))return;QL.acc+=raw;QL.n++;if(QL.n<40)return;const avg=QL.acc/QL.n;QL.acc=QL.n=0;
+  let lv=QL.lv;if(avg>20.5&&lv<QF.length-1)lv++;else if(avg<13&&lv>0&&now-QL.t>6000)lv--;if(lv===QL.lv)return;QL.lv=lv;QL.t=now;
+  const base=Math.min(devicePixelRatio||1,VG.mob?1.25:1.5);R.setPixelRatio(base*QF[lv]);const c=R.domElement,w=c.clientWidth|0,h=c.clientHeight|0;if(w&&h){R.setSize(w,h,false);if(PP)PP.setSize(w*R.getPixelRatio(),h*R.getPixelRatio())}}
  function size(){const c=R.domElement,w=c.clientWidth|0,h=c.clientHeight|0,s=R.getSize(new (T_().Vector2)());if(w&&h&&(s.x!==w||s.y!==h)){R.setSize(w,h,false);if(PP)PP.setSize(w*R.getPixelRatio(),h*R.getPixelRatio())}return[w||1,h||1]}
  /* the part of the screen that isn't covered by the score bug or the controls: the camera aims into that window */
  function frameCam(w,h,base){const b=host.getBoundingClientRect(),a=host.querySelector('.arena'),d=host.querySelector('.dock');let top=0,bot=h;if(a)top=a.getBoundingClientRect().top-b.top;if(d){const r=d.getBoundingClientRect();if(r.height)bot=r.top-b.top+Math.min(60,r.height*.25)}
   const vis=Math.max(120,bot-top),vc=(top+bot)/2;cam.aspect=w/h;cam.fov=2*Math.atan(Math.tan(base*Math.PI/360)*h/vis)*180/Math.PI;cam.setViewOffset(w,h,0,h/2-vc,w,h);cam.updateProjectionMatrix()}
- function draw(now,dt){for(const f of figs)if(f.visible&&f.userData.ath)athDrive(f);W.tick(now,dt*1000);if(PP)PP.render(W.scene,cam,W.post);else R.render(W.scene,cam)}
+ function draw(now,dt){quality(now);R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=!(QL.sf=(QL.sf||0)+1&1);for(const f of figs)if(f.visible&&f.userData.ath)athDrive(f);W.tick(now,dt*1000);if(PP)PP.render(W.scene,cam,W.post);else R.render(W.scene,cam)}
  /* between snaps: the players stand around, the camera drifts slowly over the field */
  function idle(now){raf=0;if(!R||!host||!R.domElement.isConnected){host=null;return}raf=requestAnimationFrame(idle);if(document.hidden||now-liveAt<700)return;if(VG.fans&&now-liveAt>2500)VG.fans.hype(.3);const dt=Math.max(0,Math.min(.05,(now-(last||now))/1000));last=now;
   const [w,h]=size(),port=h>w*1.05;frameCam(w,h,port?52:42);const t=now/1000,t0x=now/900,lx=ctx?ctx.losX:50,a=(calmMotion()?0:Math.sin(t*.06)*.55)-.35,dist=port?34:30;

@@ -64,10 +64,11 @@ function pregameShow(o){return new Promise(done=>{const me=o.me,op=o.op,t=team(m
   el.querySelector('#pgx').onclick=el.querySelector('#pgn').onclick=()=>{if(el.querySelector('#pgoff').checked)localStorage.setItem(PG_KEY,'off');Snd.play('tap');close(true)};el.querySelector('#pgw').onclick=()=>{Snd.play('tap');s1()}}})}
 /* player career: before playGame */
 const LplayG=playGame;
-playGame=async function(){if(busy)return;try{const g=curGame();if(g&&pgOn()&&!window.FAST){const why=pgWhy(S.team,g.opp);if(why)await pregameShow({me:S.team,op:g.opp,home:g.home,neu:g.neu,why,ask:1})}}catch(e){console.error(e)}return LplayG()};
+let pgOpen=0;
+playGame=async function(){if(busy||pgOpen)return;pgOpen=1;try{const g=curGame();if(g&&pgOn()&&!window.FAST){const why=pgWhy(S.team,g.opp);if(why)await pregameShow({me:S.team,op:g.opp,home:g.home,neu:g.neu,why,ask:1})}}catch(e){console.error(e)}finally{pgOpen=0}return LplayG()};
 /* coach career: before coachGame, only from the coach hub (it passes a week name) */
 const LcoachG=coachGame;
-coachGame=async function(o){try{if(o&&o.name&&S&&S.mode==='coach'&&pgOn()&&!window.FAST){const op=o.me===o.h?o.a:o.h,why=pgWhy(o.me,op);if(why)await pregameShow({me:o.me,op,home:o.me===o.h,neu:o.neu,why,ask:1})}}catch(e){console.error(e)}return LcoachG(o)};
+coachGame=async function(o){if(pgOpen)return;pgOpen=1;try{if(o&&o.name&&S&&S.mode==='coach'&&pgOn()&&!window.FAST){const op=o.me===o.h?o.a:o.h,why=pgWhy(o.me,op);if(why)await pregameShow({me:o.me,op,home:o.me===o.h,neu:o.neu,why,ask:1})}}catch(e){console.error(e)}finally{pgOpen=0}return LcoachG(o)};
 
 /* ================= awards night, rebuilt ================= */
 function awFace(n){try{if(n.me&&(S.mode!=='coach'||!n.p))return meFace();const t=team(n.tm);return FACE.url(n.n+'|aw|'+n.tm,{p:t.p,s:t.s,age:n.p?(S.stage==='pro'?27:S.stage==='col'?21:17):50,coach:!n.p})}catch(e){return''}}
