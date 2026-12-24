@@ -205,7 +205,7 @@ function vgFans(scn,ticks,v,seats,dark){const T=THREE;if(!seats||!seats.length)r
   U.uHype.value=F.h;U.uHome.value=F.home;U.uAway.value=F.away;U.uWave.value=F.wave});
  VG.fans={cheer(side,a){F[side]=Math.max(F[side],a)},hype(h){F.ht=h},auto(b){F.auto=b},wave(){if(F.wave<-5){F.wave=-Math.PI;F.wt=0}},colors(h,a){U.uHP.value.set(h.p);U.uHS.value.set(h.s);if(a){U.uAP.value.set(a.p);U.uAS.value.set(a.s)}},n:N};
  return mesh}
-function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.f.includes(k),r=vgRnd(pgH(v.id+'gl')),scn=new T.Scene(),ticks=[],dark=tod==='night',dusk=tod==='dusk',day=!dark,night=tod!=='day';VG.dark=dark;VG.tod=tod;VG.seats=[];VG.fans=null;
+function vgWorld(v,tod,R){VN_E=.34;const T=THREE,t=v.t,hs=t.stage==='hs',f=k=>v.f.includes(k),r=vgRnd(pgH(v.id+'gl')),scn=new T.Scene(),ticks=[],dark=tod==='night',dusk=tod==='dusk',day=!dark,night=tod!=='day';VG.dark=dark;VG.tod=tod;VG.jbs=[];VG.seats=[];VG.fans=null;
  const M=o=>new T.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0},o));
  /* sky, fog, reflections */
  const skyM=vgSkyMat(tod),sky=new T.Mesh(new T.SphereGeometry(6000,48,24),skyM);sky.frustumCulled=false;sky.renderOrder=-1;scn.add(sky);
@@ -506,7 +506,8 @@ function vgBowl(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,f=k=>v.f.incl
   const dt_=(()=>{const[c,x]=vgCan(128,128);x.fillStyle=f('canopy')?'#dfeaf5':'#eceef1';x.fillRect(0,0,128,128);x.strokeStyle=f('canopy')?'#5b6470':'#b9bdc4';x.lineWidth=f('canopy')?5:2;x.strokeRect(0,0,128,128);return vgTex(c)})();
   const dm=vgMesh(b,M({map:dt_,side:T.DoubleSide,roughness:.4,metalness:.15,transparent:f('canopy'),opacity:f('canopy')?.38:1}),false,true);if(dm){dm.castShadow=false;scn.add(dm)}}
  /* video boards */
- const iA=N/2,dA=(facD[iA]||dv[iA]||10),hA=facH[iA]||10,boardT=vgBoardTex(v),bm=new T.MeshStandardMaterial({map:boardT,emissive:0xffffff,emissiveMap:boardT,emissiveIntensity:night?1.25:.95,roughness:.4}),mk=M({color:0x24262b,metalness:.4,roughness:.6});
+ const iA=N/2,dA=(facD[iA]||dv[iA]||10),hA=facH[iA]||10,JB=vgJumbo(v,VG.mob?768:1024,VG.mob?330:440),boardT=JB.tex,bm=new T.MeshStandardMaterial({map:boardT,emissive:0xffffff,emissiveMap:boardT,emissiveIntensity:night?1.25:.95,roughness:.4}),mk=M({color:0x24262b,metalness:.4,roughness:.6});
+ ticks.push(n=>JB.tick(n));
  if(domed){const w=Math.min(55,30+big/4000),h=w*.42,g=new T.Mesh(new T.BoxGeometry(w,h,w*.55),[bm,bm,mk,mk,bm,bm]);g.position.set(0,Math.max(24,topMax*.5)+h/2,0);g.castShadow=true;scn.add(g)}
  else{const bk=(()=>{const[c,x]=vgCan(1024,448);x.fillStyle='#3b3e45';x.fillRect(0,0,1024,448);for(let i=0;i<1024;i+=32){x.fillStyle=(i/32)%2?'#41454d':'#363940';x.fillRect(i,0,30,448);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(i+30,0,2,448)}
   x.fillStyle=t.p;x.fillRect(0,0,1024,40);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(0,40,1024,3);for(const yy of[150,300]){x.fillStyle='#24262b';x.fillRect(0,yy,1024,14);x.fillStyle='#8c9097';for(let i=0;i<1024;i+=24)x.fillRect(i,yy-22,3,22);x.fillRect(0,yy-22,1024,3)}
@@ -764,10 +765,12 @@ function vgHS(v,scn,M,r,night,ticks,blocked){const T=THREE,t=v.t,Ls=92,Rr=40,W=1
  for(const[sg,S]of[[-1,H],[1,V]])for(const xx of[-S.len/2-5,S.len/2+5,...(S.len>70?[0]:[])]){if(xx===0&&sg<0)continue;const PH=30,zz=sg*(z0+S.dep+(sty==='hill'&&sg<0?S.top*1.4:2));scn.add(vgPole(xx,zz,PH,M));
   const bx=new T.Mesh(new T.BoxGeometry(7,5,.8),[dk,dk,dk,dk,lampM,dk]);bx.position.set(xx,PH+2,zz);bx.lookAt(0,0,0);bx.castShadow=true;scn.add(bx);box(7.4,.2,.6,dk,xx,PH-.6,zz);if(night){vgGlow(scn,xx,PH+2,zz,34);vgBeam(scn,xx,PH+2,zz)}}
  /* the scoreboard: the school's name, the clock and score, and local sponsors */
- {const sx=-(46+Rr+W+14),bt=vgBoardTex(v),[c,x]=vgCan(512,640);x.fillStyle='#1b1d22';x.fillRect(0,0,512,640);x.fillStyle=t.p;x.fillRect(0,0,512,110);x.fillStyle=t.s;x.textAlign='center';x.textBaseline='middle';vgFit(x,nick,470,80,900);x.fillText(nick,256,58);
-  try{x.drawImage(bt.image,10,118,492,300)}catch(e){}const sp=['DAIRY BAR','FEDERAL CREDIT UNION','AUTO BODY','PIZZA & SUBS','HARDWARE','INSURANCE'],pick=k=>sp[(h0+k)%sp.length];
+ {const sx=-(46+Rr+W+14),jb=vgJumbo(v,VG.mob?512:640,VG.mob?220:275,{noBug:1}),[c,x]=vgCan(512,640);x.fillStyle='#1b1d22';x.fillRect(0,0,512,640);x.fillStyle=t.p;x.fillRect(0,0,512,110);x.fillStyle=t.s;x.textAlign='center';x.textBaseline='middle';vgFit(x,nick,470,80,900);x.fillText(nick,256,58);
+  x.fillStyle='#0a0b0d';x.fillRect(10,118,492,300);const sp=['DAIRY BAR','FEDERAL CREDIT UNION','AUTO BODY','PIZZA & SUBS','HARDWARE','INSURANCE'],pick=k=>sp[(h0+k)%sp.length];
   for(let k=0;k<2;k++){x.fillStyle=k?'#f2f2ee':'#f5d547';x.fillRect(10+k*251,430,241,90);x.fillStyle='#1b1d22';vgFit(x,pick(k),220,34,800);x.fillText(pick(k),130+k*251,476)}x.fillStyle='#e9e9e4';x.fillRect(10,530,492,100);x.fillStyle=t.p;vgFit(x,pick(2+(h0>>3)%3),460,46,900);x.fillText(pick(2+(h0>>3)%3),256,582);
-  const st=vgTex(c),bm=new T.MeshStandardMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:night?.9:.25,roughness:.5});const sb=new T.Mesh(new T.BoxGeometry(1.5,15,12),[bm,dk,dk,dk,dk,dk]);sb.position.set(sx,11,0);sb.castShadow=true;scn.add(sb);for(const z of[-4,4])box(.7,4,.7,dk,sx,2,z)}
+  const st=vgTex(c),bm=new T.MeshStandardMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:night?.9:.45,roughness:.5});
+  const led=(n,X,col)=>{x.fillStyle='#16080a';x.fillRect(X-52,344,104,66);x.fillStyle=col;x.font=`900 58px ${vgFont()}`;x.textAlign='center';x.textBaseline='middle';x.fillText(String(n).padStart(2,'0'),X,379)};
+  const paint=()=>{x.drawImage(jb.c,10,118,492,211);x.fillStyle='#0a0b0d';x.fillRect(10,329,492,89);const L=jb.live()||{h:0,a:0,q:1};x.font=`800 20px ${vgFont()}`;x.fillStyle='#d8d8d8';x.textAlign='center';x.fillText('HOME',72,336);x.fillText('QTR',256,336);x.fillText('GUEST',440,336);led(L.h,72,'#ff3b2f');led(Math.min(4,L.q),256,'#ffb020');led(L.a,440,'#ff3b2f')};paint();ticks.push(n=>{if(jb.tick(n)){paint();st.needsUpdate=true}});const sb=new T.Mesh(new T.BoxGeometry(1.5,15,12),[bm,dk,dk,dk,dk,dk]);sb.position.set(sx,11,0);sb.castShadow=true;scn.add(sb);for(const z of[-4,4])box(.7,4,.7,dk,sx,2,z)}
  /* the gate: brick pillars, an arch with the school's name, a ticket booth and the field house */
  {const brick=vgWinTex(r,false,'#8f4e3c').map,bm=M({map:brick,roughness:.85}),gx=46+Rr+W+16;for(const z of[-9,-3,3,9])box(2,6,2,bm,gx,3,z);
   const sign=new T.Mesh(new T.BoxGeometry(1,2.4,20),[M({map:label(`${(t.name||'').toUpperCase()}`,20,2.4,t.p,t.s,.62)}),M({map:label(`HOME OF THE ${nick}`,20,2.4,t.p,t.s,.62)}),dk,dk,dk,dk]);sign.position.set(gx,7.1,0);sign.castShadow=true;scn.add(sign);
