@@ -636,10 +636,10 @@ function vgField(v,scn,M,r,night,S,ticks){const T=THREE,t=v.t,hs=t.stage==='hs',
  if(window.ATH)ATH.load().then(()=>{if(scn.userData.dead)return;const pick=[];for(let i=0;i<NPp;i++)pick.push(i);const cap=VG.mob?6:16;
   for(const sg of[-1,1]){const sd=[];for(let i=NPp;i<n;i++)if(Math.sign(L[i].z)===sg)sd.push(i);sd.sort((a,b)=>Math.abs(L[a].x)-Math.abs(L[b].x));pick.push(...sd.slice(0,cap))}
   const lum=h=>{const c=new T.Color(h);return .3*c.r+.59*c.g+.11*c.b},isRef=i=>L[i].c==='#222',AT=[];
-  for(const i of pick){const hm=L[i].c===home,ref=isRef(i),q=r();const look=ref?{jer:'#1c1c1e',pan:'#f2f2f0',sock:'#111111',skin:skin[i],cleat:'#111111',glove:skin[i],arm:skin[i],helm:'#141414',mask:'#141414'}:
+  for(const i of pick){const hm=L[i].c===home,ref=isRef(i),q=r();const look=ref?{jer:'#1c1c1e',pan:'#f2f2f0',sock:'#111111',skin:skin[i],cleat:'#111111',glove:skin[i],arm:skin[i],helm:'#141414',mask:'#141414',cap:1}:
     {jer:hm?home:'#f2f2f0',pan:hm?'#e9e9e6':'#b9bec6',sock:hm?home:'#f2f2f0',skin:skin[i],cleat:q<.35?'#f4f4f4':'#141414',glove:hm?'#f4f4f4':home,arm:q<.4?'#141518':skin[i],helm:hm?hel:ahel,mask:hm?(lum(home)>.5?'#1b1b1d':'#c9cdd2'):home,stripe:hm?home:'#1b1b1d',letter:String(t.name||'?')[0].toUpperCase(),num:String(1+Math.floor(r()*98)),numC:hm?(lum(home)>.6?'#111111':'#ffffff'):home,numOut:'rgba(0,0,0,.3)'};
-   let p;try{p=ATH.make(look)}catch(e){console.warn('athlete',e);return}if(ref){p.kit.mask.visible=p.kit.stripe.visible=p.kit.logoL.visible=p.kit.logoR.visible=false;p.kit.shell.scale.set(1,.55,1)}
-   if(i>=NPp){p.mesh.castShadow=p.kit.shell.castShadow=p.kit.pads.castShadow=false}const mx=new T.AnimationMixer(p.root);scn.add(p.obj);REP[i]=1;for(const k in MS)MS[k].setMatrixAt(i,ZM);AT.push({i,p,mx,cur:'',act:null,off:r()*4})}
+   let p;try{p=ATH.make(look)}catch(e){console.warn('athlete',e);return}
+   if(i>=NPp){p.mesh.castShadow=p.kit.shell.castShadow=p.kit.pads.castShadow=p.kit.cap.castShadow=false}const mx=new T.AnimationMixer(p.root);scn.add(p.obj);REP[i]=1;for(const k in MS)MS[k].setMatrixAt(i,ZM);AT.push({i,p,mx,cur:'',act:null,off:r()*4})}
   upd();const isLn=i=>i<NPp&&isLine(i);let lt=0,fr=0;
   ticks.push(now=>{const dt=Math.min(.1,Math.max(0,(now-(lt||now))/1000));lt=now;fr++;
    for(const a of AT){if(a.i>=NPp&&(fr+a.i)%2){a.skip=(a.skip||0)+dt;continue}const d2=dt+(a.skip||0);a.skip=0;const A_=AST[a.i];a.p.obj.position.set(A_.x,0,A_.z);a.p.obj.rotation.y=A_.ry;
