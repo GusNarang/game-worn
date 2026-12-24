@@ -214,11 +214,38 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
    if(sim.ball&&sim.ball!==ctx.lb){ctx.lb=sim.ball;ctx.throwT=now;ctx.thr=sim.qb;ctx.tgtA=Math.atan2(-(sim.ball.x-sim.ball.x0)*ZS,sim.ball.d-sim.ball.d0)}
    if(sim.car&&sim.car!==ctx.lc){if(ctx.lc===sim.qb&&sim.car===sim.rb&&!sim.ball)ctx.hoT=now;if(ctx.lb&&sim.car===ctx.lb.r)ctx.catchT=now;}
    if(sim.car&&sim.live)ctx.lc=sim.car;
+   const mkTk=c=>{const cu=figs[sim.A.indexOf(c)].userData,near=sim.A.filter(a=>a.s!==c.s&&a!==c).map(a=>[hy(a.x-c.x,a.d-c.d),a]).sort((p,q)=>p[0]-q[0]);
+     const b=near[0]&&near[0][0]<4.5?near[0][1]:null;if(b){const bu=figs[sim.A.indexOf(b)].userData,dir=Math.atan2(-(cu.z-bu.z+cu.vz2*.08),cu.x-bu.x+cu.vx2*.08+.001),cs=Math.hypot(cu.vx2,cu.vz2),hc=cs>1?Math.atan2(-cu.vz2,cu.vx2):dir,df=Math.abs(Math.atan2(Math.sin(dir-hc),Math.cos(dir-hc))),kind=cs<1.6||df>2.2?'head':df<.95?'behind':'side',fwd=kind==='head'&&cs>4.5&&Math.random()<.55,low=kind!=='head'&&cs>3&&Math.random()<.32;
+     ctx.tk={c,b,dir,kind,fwd,low,push:kind==='behind'||fwd?hc:dir,amt:kind==='side'?.85:fwd?.3:.55,cf:kind==='behind'||fwd?hc:dir,tf:fwd?dir+Math.PI:kind==='behind'?hc:dir,gap:kind==='behind'?.78:.5,t0:now,gang:near.slice(1,4).filter(p=>p[0]<4.2).map((p,k)=>({a:p[1],d:.14+k*.12}))}}else ctx.tk={c,b:null,dir:cu.ry,kind:'none',push:cu.ry,amt:0,cf:cu.ry,tf:cu.ry,gap:.5,t0:now,gang:[]}};
    if(sim.over&&!ctx.endT){ctx.endT=now;const ty=sim.over.type,c=ctx.lc;ctx.endType=ty;if(VG.fans){const y=sim.over.y||0,gn=['gain','run'].includes(ty),offGood=ty==='td'?1:gn&&y>=10?.75:gn&&y>=4?.38:0,defGood=['int','fum','sack'].includes(ty)?.95:ty==='stuff'||gn&&y<=0?.6:ty==='inc'?.35:0,offHome=o.off===o.home;if(offGood)VG.fans.cheer(offHome?'home':'away',offGood);if(defGood)VG.fans.cheer(offHome?'away':'home',defGood);if(ty==='td')VG.fans.hype(.75)}
-    if(c&&['gain','sack','stuff','run','fum'].includes(ty)){const cu=figs[sim.A.indexOf(c)].userData,near=sim.A.filter(a=>a.s!==c.s&&a!==c).map(a=>[hy(a.x-c.x,a.d-c.d),a]).sort((p,q)=>p[0]-q[0]);
-     const b=near[0]&&near[0][0]<4.5?near[0][1]:null;if(b){const bu=figs[sim.A.indexOf(b)].userData,dir=Math.atan2(-(cu.z-bu.z+cu.vz2*.08),cu.x-bu.x+cu.vx2*.08+.001),cs=Math.hypot(cu.vx2,cu.vz2),hc=cs>1?Math.atan2(-cu.vz2,cu.vx2):dir,df=Math.abs(Math.atan2(Math.sin(dir-hc),Math.cos(dir-hc))),kind=cs<1.6||df>2.2?'head':df<.95?'behind':'side',fwd=kind==='head'&&cs>4.5&&Math.random()<.55;
-     ctx.tk={c,b,dir,kind,fwd,push:kind==='behind'||fwd?hc:dir,amt:kind==='side'?.85:fwd?.3:.55,cf:kind==='behind'||fwd?hc:dir,tf:fwd?dir+Math.PI:kind==='behind'?hc:dir,gap:kind==='behind'?.78:.5,t0:now,gang:near.slice(1,3).filter(p=>p[0]<3.4).map((p,k)=>({a:p[1],d:.14+k*.12}))}}else ctx.tk={c,b:null,dir:cu.ry,kind:'none',push:cu.ry,amt:0,cf:cu.ry,tf:cu.ry,gap:.5,t0:now,gang:[]}}
-    if(ty==='inc'&&ctx.lb)ctx.miss=ctx.lb.r;if(ty==='td'||ty==='int')ctx.cel=ty==='int'?(ctx.lb&&ctx.lb.r&&sim.A.find(a=>a.s==='D'&&hy(a.x-ctx.lb.x,a.d-ctx.lb.d)<2.5))||null:c}
+    if(c&&['gain','sack','stuff','run','fum'].includes(ty))mkTk(c);
+    if(ty==='inc'&&ctx.lb)ctx.miss=ctx.lb.r;if(ty==='td')ctx.cel=c;
+    if(['gain','sack','stuff','run','tfl'].includes(ty)&&ctx.tk&&ctx.tk.b)sim.stopT=Math.max(sim.stopT,1.35);
+    /* interception: the defender catches it where it comes down and brings it back; the offense chases, his teammates escort */
+    if(ty==='int'&&ctx.lb){const L=ctx.lb,D_=sim.A.filter(a=>a.s==='D').sort((p,q)=>hy(p.x-L.x,p.d-L.d)-hy(q.x-L.x,q.d-L.d)),car=D_[0];
+     if(car){const O_=sim.A.filter(a=>a.s!=='D').sort((p,q)=>hy(p.x-L.x,p.d-L.d)-hy(q.x-L.x,q.d-L.d)),seed=pgH(String(L.d)+L.x)%1000/1000;
+      ctx.ev={k:'int',t0:now,car,s:{d:car.d,x:car.x},c0:{d:L.d,x:L.x},dur:1.5+seed*.9,sd:seed<.5?-1:1,ch:O_.slice(0,3).map((a,k)=>({a,v:6.6-k*.35,d0:a.d,x0:a.x})),es:D_.slice(1,3).map((a,k)=>({a,ox:(k?1:-1)*1.3,od:-1.4-k*.6})),ph:'catch'};
+      ctx.lc=car;for(const a of sim.A){a.vx=0;a.vd=0}sim.stopT=Math.max(sim.stopT,ctx.ev.dur+1.6)}}
+    /* fumble: the hit pops it loose; it hops around on the turf; both sides go after it and a defender falls on it */
+    if(ty==='fum'&&c){const cf=figs[sim.A.indexOf(c)];const hp=new (T_().Vector3)();if(cf){cf.updateMatrixWorld(true);hand(cf,cf.userData.tuck>=0?cf.userData.tuck:1,hp)}else hp.set(losX+c.d,1,c.x*ZS);
+     const seed=pgH(String(c.d)+c.x)%1000/1000,a0=(ctx.tk?ctx.tk.push:0)+(seed-.5)*2.4,sp0=3.2+seed*2.2;
+     const near=sim.A.filter(a=>a!==c&&!(ctx.tk&&a===ctx.tk.b)).sort((p,q)=>hy(p.x-c.x,p.d-c.d)-hy(q.x-c.x,q.d-c.d)).slice(0,5);
+     ctx.ev={k:'fum',t0:now,bp:hp.clone(),bv:new (T_().Vector3)(Math.cos(a0)*sp0,3.2+seed*1.5,-Math.sin(a0)*sp0),pop:.14,sc:near.map((a,k)=>({a,v:5.2+((k*37)%10)*.12,dv:0,dn:0})),rec:null,spin:[0,0,0]};
+     ev_rec:{const D2=near.filter(a=>a.s==='D');ctx.ev.rec=D2[0]||near[0]}
+     for(const a of sim.A){a.vx=0;a.vd=0}sim.stopT=Math.max(sim.stopT,3.2)}}
+   if(sim.over&&ctx.ev){const E=ctx.ev,et=(now-E.t0)/1000,ed=Math.min(.05,dt);
+    if(E.k==='int'&&E.ph!=='done'){const c=E.car;
+     if(et<.28){c.d=E.c0.d;c.x=E.c0.x}
+     else if(E.ph!=='tk'){E.ph='run';const v=Math.min(7.2,1.5+(et-.28)*9);c.d-=v*ed;c.x+=E.sd*Math.sin((et-.28)*1.6)*1.4*ed;
+      for(const e of E.es){const tg={d:c.d+e.od,x:c.x+e.ox};const dd=tg.d-e.a.d,dx=tg.x-e.a.x,m=Math.hypot(dd,dx)||1,s=Math.min(6.8,m*3);e.a.d+=dd/m*s*ed;e.a.x+=dx/m*s*ed}
+      let best=null,bm=9;for(const h of E.ch){const lead=.35,tg={d:c.d-v*lead,x:c.x},dd=tg.d-h.a.d,dx=tg.x-h.a.x,m=Math.hypot(dd,dx)||1,s=Math.min(h.v,(et-.2)*8,m*4);h.a.d+=dd/m*s*ed;h.a.x+=dx/m*s*ed;const md=hy(h.a.d-c.d,h.a.x-c.x);if(md<bm){bm=md;best=h}}
+      if((bm<1.3&&et>1)||et>E.dur){if(best&&bm>1.3){const dd=best.a.d-c.d,dx=best.a.x-c.x,m=Math.hypot(dd,dx)||1;best.a.d=c.d+dd/m*1.2;best.a.x=c.x+dx/m*1.2}E.ph='tk';mkTk(c)}}}
+    if(E.k==='fum'){const V=T_().Vector3;if(et>E.pop){E.bv.y-=9.8*ed;E.bp.addScaledVector(E.bv,ed);E.spin[0]+=ed*(8+E.bv.length()*2);E.spin[2]+=ed*5;
+      if(E.bp.y<.12){E.bp.y=.12;if(Math.abs(E.bv.y)>.6){E.bv.y=-E.bv.y*.5;const a=Math.atan2(-E.bv.z,E.bv.x)+(Math.random()-.5)*1.8,h=Math.hypot(E.bv.x,E.bv.z)*.62;E.bv.x=Math.cos(a)*h;E.bv.z=-Math.sin(a)*h}else{E.bv.y=0;E.bv.x*=1-ed*3;E.bv.z*=1-ed*3}}}
+      if(E.held){const f=figs[sim.A.indexOf(E.rec)];if(f){f.updateMatrixWorld(true);const hp=new V();f.getWorldPosition(hp);const fd=f.userData.fdir||0;hp.x+=Math.cos(fd)*.35;hp.z-=Math.sin(fd)*.35;hp.y=.2;E.bp.lerp(hp,.25);E.spin[0]*=.9}}
+      const bd=E.bp.x-losX,bx=E.bp.z/ZS;
+      for(const s of E.sc){if(s.dn)continue;const a=s.a,dd=bd-a.d,dx=bx-a.x,m=Math.hypot(dd,dx)||1,sp=Math.min(s.v,Math.max(0,et-.15)*9,m*3.5);a.d+=dd/m*sp*ed;a.x+=dx/m*sp*ed;
+       const u=figs[sim.A.indexOf(a)].userData;if(m<1.5&&et>.55&&(a===E.rec?!E.held:E.held||et>1.4)){s.dn=1;u.down=1;u.upAt=0;u.fv=1.5;u.fdir=Math.atan2(-(E.bp.z-u.z),E.bp.x-u.x);u.keepArms=1;if(a===E.rec){E.held=1;E.bv.set(0,0,0)}}}}}
    const tk=ctx.tk,te=tk?(now-tk.t0)/1000:0,B=sim.ball,bq=B?Math.min(1,B.t/B.T):0,bw=B?[losX+B.d0+(B.d-B.d0)*bq,(B.x0+(B.x-B.x0)*bq)*ZS]:null,cr=ctx.lc,crW=cr?[losX+cr.d,cr.x*ZS]:[losX,0];
    const tkDir=tk?[Math.cos(tk.dir),-Math.sin(tk.dir)]:[1,0],pv=tk?[Math.cos(tk.push),-Math.sin(tk.push)]:[1,0],drive=tk&&tk.b?ease(Math.min(1,te/.42))*tk.amt+ease(Math.max(0,Math.min(1,(te-.3)/.5)))*.3:0,qbW=[losX+sim.qb.d,sim.qb.x*ZS];
    sim.A.forEach((q,i)=>{const f=figs[i],u=f.userData,isO=q.s!=='D',tm=isO?ctx.offT:ctx.defT,home=isO?o.offHome:!o.offHome,num=numFor(q,i),dk=tm.p+home+num;if(u.dk!==dk){dress(f,tm,home,num,pgH(num+tm.p)%5,q.role,q===ctx.me?S.name:q.mt&&(q.mt.name||q.mt.nm));u.dk=dk}
@@ -232,12 +259,13 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
     if(eng){const ex=losX+q.eng.d,ez=q.eng.x*ZS,mx=(x+ex)/2,mz=(z+ez)/2,dd=Math.hypot(x-ex,z-ez)||1;x=mx+(x-ex)/dd*.48;z=mz+(z-ez)/dd*.48}
     let rate=16;
     if(tk&&q===tk.c){x=crW[0]+pv[0]*drive;z=crW[1]+pv[1]*drive}
+    if(gangI>=0){const gg=tk.gang[gangI],k=ease(Math.max(0,Math.min(1,(te-gg.d+.2)/.45))),ax=x-crW[0],az=z-crW[1],am=Math.hypot(ax,az)||1;x+=(crW[0]+pv[0]*drive+ax/am*.55-x)*k;z+=(crW[1]+pv[1]*drive+az/am*.55-z)*k}
     if(tk&&q===tk.b){const k=ease(Math.min(1,te/.28));x+=(crW[0]+pv[0]*drive-tkDir[0]*tk.gap-x)*k;z+=(crW[1]+pv[1]*drive-tkDir[1]*tk.gap-z)*k}
     if(gangI>=0){const g=tk.gang[gangI],k=ease(Math.max(0,Math.min(1,(te-g.d)/.35))),dx=x-crW[0],dz=z-crW[1],dd=Math.hypot(dx,dz)||1;x+=(crW[0]+pv[0]*drive+dx/dd*.75-x)*k;z+=(crW[1]+pv[1]*drive+dz/dd*.75-z)*k}
     const bound=tk&&(q===tk.b||q===tk.c||gangI>=0);
     const pv2=u.pv||(u.pv={});if(u.x==null||!sim.live&&!sim.over&&!u.bl){if(u.x!=null&&dt>0){pv2.x=(x-u.x)/dt;pv2.z=(z-u.z)/dt}u.x=x;u.z=z;u.P={x,z}}else{const k=bound?19:eng?22:u.bl?34:13,st=1.0/k,P=u.P||(u.P={x:u.x,z:u.z});P.x=u.x;P.z=u.z;spr(P,pv2,'x',x,st,dt);spr(P,pv2,'z',z,st,dt);u.x=P.x;u.z=P.z}
     const vx=dt>0&&u.px!=null?(u.x-u.px)/dt:0,vz=dt>0&&u.px!=null?(u.z-u.pz)/dt:0;u.px=u.x;u.pz=u.z;u.vx2=damp(u.vx2||0,vx,14,dt);u.vz2=damp(u.vz2||0,vz,14,dt);const sp=Math.hypot(u.vx2,u.vz2),acc=(sp-(u.sp||0))/Math.max(dt,1e-3);u.sp=sp;
-    const t={...J0},carNow=q===cr&&live,holding=isQB&&live&&!sim.thrown&&!sim.scr&&sim.car===q,toAng=(px,pz)=>Math.atan2(-(pz-u.z),px-u.x),faceBall=bw?toAng(bw[0],bw[1]):toAng(crW[0],crW[1]);
+    const t={...J0},carNow=q===cr&&(live||!!(ctx.ev&&ctx.ev.k==='int'&&ctx.ev.car===q&&(now-ctx.ev.t0)/1000>.3&&!u.down)),holding=isQB&&live&&!sim.thrown&&!sim.scr&&sim.car===q,toAng=(px,pz)=>Math.atan2(-(pz-u.z),px-u.x),faceBall=bw?toAng(bw[0],bw[1]):toAng(crW[0],crW[1]);
     const near=cr&&cr!==q?hy(cr.x-q.x,cr.d-q.d):99,pursuit=live&&!isO===(cr?cr.s==='O':true)&&cr&&!(cr===sim.qb&&!sim.scr&&!sim.thrown)&&!eng;
     /* which way he faces */
     let face=null;
@@ -311,6 +339,9 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
       const left=B.T-B.t;if(by>2.0&&left<.32){const k=Math.sin(Math.PI*Math.min(1,(.32-left)/.42));t.bob=Math.min(.38,(by-1.9)*.55)*k;t.kl-=.5*k;t.kr-=.9*k;t.hl+=.25*k;t.hr+=.6*k}
       if(low){const k=Math.min(1,(1.15-by)/.5);t.kl-=.75*k;t.kr-=.75*k;t.hl+=.45*k;t.hr+=.45*k;t.lean-=.35*k}}else R2(1,bw[0],by,bw[1],w*.9);t.hdz=.35+(by>2?.25:0)-(by<1.15?.2:0);arate=24}
     if(ctx.catchT&&q===ctx.lb?.r&&now-ctx.catchT<260){reach(0,V3.set(.24,.4,-.05),t,.8);reach(1,V3.set(.24,.42,.05),t,.8)}
+    if(ctx.ev&&ctx.ev.k==='int'&&ctx.ev.car===q){const et=(now-ctx.ev.t0)/1000;if(et<.3){const k=Math.sin(Math.PI*Math.min(1,et/.3));reach(0,V3.set(.45,.95+.4*k,-.08),t);reach(1,V3.set(.45,.95+.4*k,.08),t);t.bob=.22*k;t.hdz=.45;arate=30}}
+    /* scramble for a loose ball: low, reaching; the man who gets there falls on it and curls around it */
+    if(ctx.ev&&ctx.ev.k==='fum'){const s=ctx.ev.sc.find(s=>s.a===q);if(s){t.lean=Math.min(t.lean,-.75);t.kl-=.3;t.kr-=.3;reach(0,V3.set(.6,.25,-.15),t);reach(1,V3.set(.6,.25,.15),t);arate=24;if(u.down&&q===ctx.ev.rec){reach(0,V3.set(.25,.35,-.05),t);reach(1,V3.set(.25,.35,.05),t);t.hl=t.hr=1.3;t.kl=t.kr=-1.6}}}
     /* closing on the ball carrier: break down, hips low, arms ready to wrap */
     if(pursuit&&near<3.4&&!bound&&q.stun<=0){const k=1-near/3.4;t.lean=Math.min(t.lean,-.3-.35*k);t.kl-=.3*k;t.kr-=.3*k;reach(0,V3.set(.42,.48,-.2),t,k);reach(1,V3.set(.42,.48,.2),t,k)}
     /* knocked down, or a missed tackle: he dives at where the runner was */
@@ -320,11 +351,15 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
     /* ---- the end of the play ---- */
     if(sim.over){const ty=ctx.endType;
      if(tk&&q===tk.b){const cx=crW[0]+pv[0]*drive,cz=crW[1]+pv[1]*drive,px=-tkDir[1],pz=tkDir[0],K=tk.kind;t.hdy=(i%2?.55:-.55);
-      if(K==='behind'){R2(0,cx-px*.14,.32,cz-pz*.14);R2(1,cx+px*.14,.32,cz+pz*.14);t.lean=-1.5;t.hl=t.hr=-.15;t.kl=-.25;t.kr=-.5;t.hdz=.9;arate=30;u.keepArms=1;if(te>.1&&!u.down){u.down=1;u.fdir=tk.tf;u.fv=2.4}}
+      if(tk.low&&K!=='behind'){R2(0,cx-px*.16,.38,cz-pz*.16);R2(1,cx+px*.16,.34,cz+pz*.16);t.lean=-1.45;t.hl=t.hr=.05;t.kl=-.3;t.kr=-.6;t.hdz=.95;arate=32;u.keepArms=1;if(te>.08&&!u.down){u.down=1;u.fdir=tk.dir;u.fv=2.6}}
+      else if(K==='behind'){R2(0,cx-px*.14,.32,cz-pz*.14);R2(1,cx+px*.14,.32,cz+pz*.14);t.lean=-1.5;t.hl=t.hr=-.15;t.kl=-.25;t.kr=-.5;t.hdz=.9;arate=30;u.keepArms=1;if(te>.1&&!u.down){u.down=1;u.fdir=tk.tf;u.fv=2.4}}
       else if(K==='side'){R2(0,cx+tkDir[0]*.2-px*.22,1.05,cz+tkDir[1]*.2-pz*.22);R2(1,cx+tkDir[0]*.25+px*.15,.95,cz+tkDir[1]*.25+pz*.15);gait(t,u,3,dt,'chop');t.lean=-.95;t.tw=.35;t.hdz=.4;arate=30;if(te>.24&&!u.down){u.down=1;u.fdir=tk.tf;u.fv=1.8}}
       else{R2(0,cx+tkDir[0]*.22-px*.2,1.0,cz+tkDir[1]*.22-pz*.2);R2(1,cx+tkDir[0]*.22+px*.2,1.0,cz+tkDir[1]*.22+pz*.2);gait(t,u,2.2,dt,'chop');t.lean=-1.05;t.hdz=.5;arate=28;if(te>(tk.fwd?.2:.26)&&!u.down){u.down=1;u.fdir=tk.tf;u.fv=tk.fwd?1.1:1.5}}}
-     else if(tk&&q===tk.c){reach(0,V3.set(.2,.38,-.1),t);reach(1,V3.set(.2,.4,.1),t);const K=tk.kind,kc=Math.min(1,te/.28);t.kl-=.6*kc;t.kr-=.42*kc;t.hl+=.3*kc;t.hr+=.18*kc;if(!tk.fwd&&K!=='behind'&&K!=='side'&&te<.22)t.hdz-=.45*Math.sin(Math.PI*te/.22);
-      if(K==='behind'){t.lean=-.7;t.hdz=.3;reach(q.x>0?0:1,V3.set(.55,.05,q.x>0?-.25:.25),t);if(te>.16&&!u.down){u.down=1;u.fdir=tk.cf;u.fv=2.0}}
+     else if(tk&&q===tk.c){reach(0,V3.set(.2,.38,-.1),t);reach(1,V3.set(.2,.4,.1),t);const K=tk.kind,kc=Math.min(1,te/.28);if(tk.low){t.kl=-.1;t.kr=-.2;t.hl=-.2;t.hr=.1;t.lean=-.4-.6*kc}
+      /* falling forward, he stretches the ball out for the extra yard */
+      if((tk.fwd||K==='behind'||tk.low)&&te>.12&&u.tuck>=0){reach(u.tuck,V3.set(.7,.75,u.tuck?.12:-.12),t,Math.min(1,(te-.12)/.2));arate=26}t.kl-=.6*kc;t.kr-=.42*kc;t.hl+=.3*kc;t.hr+=.18*kc;if(!tk.fwd&&K!=='behind'&&K!=='side'&&te<.22)t.hdz-=.45*Math.sin(Math.PI*te/.22);
+      if(tk.low){if(te>.1&&!u.down){u.down=1;u.fdir=Math.atan2(Math.sin(tk.push),Math.cos(tk.push));u.fv=2.4}}
+      else if(K==='behind'){t.lean=-.7;t.hdz=.3;reach(q.x>0?0:1,V3.set(.55,.05,q.x>0?-.25:.25),t);if(te>.16&&!u.down){u.down=1;u.fdir=tk.cf;u.fv=2.0}}
       else if(K==='side'){if(te<.14){t.tw=-.45;t.hdz=-.35;t.lean=.15}if(te>.12&&!u.down){u.down=1;u.fdir=tk.cf;u.fv=2.3}}
       else if(tk.fwd){t.lean=-.55;t.hdz=.25;if(te>.18&&!u.down){u.down=1;u.fdir=tk.cf;u.fv=1.6}}
       else{if(te<.18&&tk.b){t.lean=.3;t.hdz=-.3}if(te>(tk.b?.22:.04)&&!u.down){u.down=1;u.fdir=tk.cf;u.fv=tk.b?1.7:.7}}}
@@ -351,8 +386,9 @@ const GM3=(()=>{const LK={};let R=null,PP=null,W=null,key='',fail=false,cam=null
    const qf=figs[sim.A.indexOf(sim.qb)];
    if(B){const bx=B.x0+(B.x-B.x0)*bq,bd=B.d0+(B.d-B.d0)*bq,hh=Math.sin(bq*Math.PI)*B.L*.16+1.95-bq*.6;ball.position.set(losX+bd,hh,bx*ZS);const k=Math.min(1,B.t/.16);
     if(k<1&&qf){qf.userData.parts.glove[1].getWorldPosition(V3);ball.position.lerp(V3,1-ease(k))}ball.rotation.set(now/40,Math.atan2(-(B.x-B.x0)*ZS,B.d-B.d0),(.5-bq)*.7,'YZX');ctx.land=[losX+B.d,B.x*ZS]}
+   else if(sim.over&&ctx.ev&&ctx.ev.k==='fum'&&(now-ctx.ev.t0)/1000>ctx.ev.pop){const E=ctx.ev;ball.position.copy(E.bp);ball.rotation.set(E.spin[0],E.spin[1],E.spin[2])}
    else if(sim.over&&ctx.endType==='inc'&&ctx.land){const t=(now-ctx.endT)/1000;ball.position.set(ctx.land[0]+Math.min(t,.6)*1.2,.16+Math.abs(Math.sin(t*9))*Math.exp(-t*4)*.5,ctx.land[1]);ball.rotation.set(t*6,0,1.2)}
-   else{const c=sim.car||(sim.live?sim.qb:null)||(sim.over&&!['inc','int'].includes(ctx.endType)?ctx.lc:null);const f=c&&figs[sim.A.indexOf(c)];
+   else{const c=sim.car||(sim.live?sim.qb:null)||(sim.over&&(!['inc','int'].includes(ctx.endType)||ctx.ev&&ctx.ev.k==='int')?ctx.lc:null);const f=c&&figs[sim.A.indexOf(c)];
     if(f&&!(sim.live&&ctx.snapT&&now-ctx.snapT<230&&c===sim.qb)){f.updateMatrixWorld(true);const u=f.userData,G_=u.parts.glove;if(u.tuck>=0)hand(f,u.tuck,ball.position);else{hand(f,0,ball.position);hand(f,1,V3);ball.position.add(V3).multiplyScalar(.5)}ball.rotation.set(0,u.ry,.5)}
     else if(sim.live&&ctx.snapT&&qf){const k=ease(Math.min(1,(now-ctx.snapT)/230));hand(qf,0,V3);ball.position.set(losX+.05,.25,0).lerp(V3,k);ball.rotation.set(now/30,0,0)}
     else{ball.position.set(losX+.05,.16,0);ball.rotation.set(0,0,0)}}
